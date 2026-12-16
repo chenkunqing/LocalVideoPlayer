@@ -1,9 +1,12 @@
 """快捷键注册"""
 
+import os
+
 from PySide6.QtGui import QShortcut, QKeySequence
 
-from constants import SPEED_OPTIONS
+from constants import GRAPHIC_SHOTS_DIR, SPEED_OPTIONS
 from shortcut_config import ShortcutConfig
+from utils import delete_keyframe_shots
 
 
 def setup_shortcuts(window, config: ShortcutConfig) -> list[QShortcut]:
@@ -74,7 +77,12 @@ def setup_shortcuts(window, config: ShortcutConfig) -> list[QShortcut]:
     def keyframe_delete():
         if window.current_file:
             pos = mpv.current_position
-            if kf_mgr.delete_keyframe(window.current_file, pos):
+            removed = kf_mgr.delete_keyframe(window.current_file, pos)
+            if removed is not None:
+                delete_keyframe_shots(
+                    window.current_file, removed,
+                    os.path.join(window.data_dir, GRAPHIC_SHOTS_DIR),
+                )
                 window.refresh_keyframes()
 
     def keyframe_next():

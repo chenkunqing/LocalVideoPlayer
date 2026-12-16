@@ -6,7 +6,7 @@ import os
 from PySide6.QtCore import Qt, QThread, QTimer, QEvent, Signal, QPoint, QRect
 from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen, QPixmap, QPolygon, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel,
+    QAbstractButton, QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar,
     QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
@@ -24,7 +24,7 @@ from settings_menu import SettingsMenu, open_shortcut_settings
 from text_import import parse_pasted_text
 from theme import SETTINGS_FILE, theme
 from thumbnail_manager import capture_keyframes
-from utils import edited_keyframe_shot_path, format_time
+from utils import delete_keyframe_shots, edited_keyframe_shot_path, format_time
 
 
 class _ClickableLabel(QLabel):
@@ -308,9 +308,6 @@ class GraphicModeDialog(QDialog):
         self._import_button = QPushButton("导入 HTML")
         self._import_button.clicked.connect(self._import_html)
         head.addWidget(self._import_button)
-        self._export_dir_button = QPushButton("导出位置")
-        self._export_dir_button.clicked.connect(self._choose_export_dir)
-        head.addWidget(self._export_dir_button)
         self._export_button = QPushButton("导出 HTML 说明书")
         self._export_button.setEnabled(False)
         self._export_button.clicked.connect(self._export_html)
@@ -357,22 +354,34 @@ class GraphicModeDialog(QDialog):
         for widget in self.findChildren(QWidget):
             widget.installEventFilter(self)
 
-    def _is_note_input(self, widget):
+    def _note_input_of(self, widget):
         current = widget
         while current is not None:
             if isinstance(current, QPlainTextEdit):
-                return True
+                return current
             current = current.parentWidget()
-        return False
+        return None
+
+    def _is_note_input(self, widget):
+        return self._note_input_of(widget) is not None
 
     def eventFilter(self, obj, event):
         if isinstance(obj, QWidget) and event.type() == QEvent.Type.MouseButtonPress:
             self._right_active = (
                 obj is self._right_panel or self._right_panel.isAncestorOf(obj)
             )
-            # 点击右侧非文字区域时把焦点还给预览，避免焦点留在备注框导致 Delete 删字
-            if self._right_active and not self._is_note_input(obj):
-                if isinstance(QApplication.focusWidget(), QPlainTextEdit):
+            if self._right_active:
+                note = self._note_input_of(obj)
+                if note is not None:
+                    if QApplication.focusWidget() is not note:
+                        note.setFocus(Qt.FocusReason.MouseFocusReason)
+                elif isinstance(obj, QLineEdit):
+                    obj.setFocus(Qt.FocusReason.MouseFocusReason)
+                elif isinstance(obj, QAbstractButton):
+                    if isinstance(QApplication.focusWidget(), QPlainTextEdit):
+                        self._preview.setFocus(Qt.FocusReason.MouseFocusReason)
+                elif QApplication.focusWidget() is not self._preview:
+                    # 点击右侧卡片内容等非输入区域时，焦点切回预览让快捷键继续生效
                     self._preview.setFocus(Qt.FocusReason.MouseFocusReason)
         return super().eventFilter(obj, event)
 
@@ -390,6 +399,7 @@ class GraphicModeDialog(QDialog):
             self._settings_menu = SettingsMenu(
                 self, self._shortcut_config, self._data_dir,
                 on_shortcuts=self._open_shortcuts_settings,
+                on_export_dir=self._choose_export_dir,
             )
         self._settings_menu.popup_below(self._settings_btn)
 
@@ -1027,11 +1037,6 @@ class GraphicModeDialog(QDialog):
         self._refresh_export_dir_tip()
 
     def _refresh_export_dir_tip(self):
-        self._export_dir_button.setToolTip(
-            f"默认导出文件夹：{self._export_dir}"
-            if self._export_dir
-            else "点击设置默认导出文件夹"
-        )
         self._export_button.setToolTip(
             "导出单文件 HTML，可在页面顶部切换图文教程与仅看图片"
             + (f"\n直接保存到：{self._export_dir}" if self._export_dir else "")

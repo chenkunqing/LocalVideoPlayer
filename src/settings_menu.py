@@ -24,15 +24,21 @@ def open_shortcut_settings(parent, shortcut_config) -> None:
 class SettingsMenu(QMenu):
     """设置菜单：快捷键、主题切换、检查更新"""
 
-    def __init__(self, parent, shortcut_config, data_dir, on_shortcuts=None):
+    def __init__(self, parent, shortcut_config, data_dir, on_shortcuts=None, on_export_dir=None):
         super().__init__(parent)
         self._shortcut_config = shortcut_config
         self._update_config = UpdateConfig(data_dir)
         self._on_shortcuts = on_shortcuts
+        self._on_export_dir = on_export_dir
 
         self._shortcut_action = self.addAction("快捷键")
         self._shortcut_action.setEnabled(shortcut_config is not None)
         self._shortcut_action.triggered.connect(self._open_shortcuts)
+
+        self._export_dir_action = None
+        if on_export_dir is not None:
+            self._export_dir_action = self.addAction("导出位置")
+            self._export_dir_action.triggered.connect(on_export_dir)
 
         self._theme_action = self.addAction("")
         self._theme_action.triggered.connect(theme.toggle)

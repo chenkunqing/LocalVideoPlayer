@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QStackedWidget
 from constants import (
     WINDOW_DEFAULT_WIDTH, WINDOW_DEFAULT_HEIGHT,
     WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT,
-    CONTROLS_HIDE_DELAY_MS, VIDEO_EXTENSIONS,
+    CONTROLS_HIDE_DELAY_MS, VIDEO_EXTENSIONS, GRAPHIC_SHOTS_DIR,
 )
 from theme import theme
 from title_bar import TitleBar
@@ -22,7 +22,7 @@ from playlist_view import PlaylistView
 from shortcuts import setup_shortcuts
 from settings_menu import SettingsMenu
 from updater import UpdateConfig
-from utils import format_time
+from utils import cleanup_orphan_shots, format_time
 
 
 class MainWindow(QWidget):

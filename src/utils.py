@@ -61,7 +61,7 @@ _SHOT_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
 def cleanup_orphan_shots(keyframe_manager, shot_dir):
     """清理不再被任何关键帧引用的截图文件，返回删除数量"""
-    if not os.path.isdir(shot_dir):
+    if not os.path.isdir(shot_dir) or not getattr(keyframe_manager, "_load_ok", True):
         return 0
     keep = {
         keyframe_shot_prefix(video_path, time_pos)

@@ -40,6 +40,19 @@ class SettingsMenuTests(unittest.TestCase):
         menu._shortcut_action.trigger()
         self.assertEqual(called, [True])
 
+    def test_export_dir_action_only_when_callback_given(self):
+        menu = SettingsMenu(None, self.config, self._tmp.name)
+        self.assertIsNone(menu._export_dir_action)
+        called = []
+        menu = SettingsMenu(
+            None, self.config, self._tmp.name,
+            on_export_dir=lambda: called.append(True),
+        )
+        texts = [action.text() for action in menu.actions()]
+        self.assertEqual(texts, ["快捷键", "导出位置", "浅色模式", "检查更新"])
+        menu._export_dir_action.trigger()
+        self.assertEqual(called, [True])
+
     def test_theme_action_toggles_and_updates_label(self):
         menu = SettingsMenu(None, self.config, self._tmp.name)
         menu._theme_action.trigger()

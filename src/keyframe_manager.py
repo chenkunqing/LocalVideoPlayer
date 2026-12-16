@@ -13,6 +13,7 @@ class KeyframeManager:
     def __init__(self, data_dir):
         self._path = os.path.join(data_dir, "keyframes.json")
         os.makedirs(data_dir, exist_ok=True)
+        self._load_ok = True
         self._data = self._load()
 
     def get_keyframes(self, file_path):
@@ -123,6 +124,7 @@ class KeyframeManager:
             with open(self._path, "r", encoding="utf-8") as f:
                 return json.load(f)
         except (json.JSONDecodeError, OSError):
+            self._load_ok = False
             return {}
 
     def _save(self):
