@@ -400,6 +400,7 @@ class GraphicModeDialog(QDialog):
                 self, self._shortcut_config, self._data_dir,
                 on_shortcuts=self._open_shortcuts_settings,
                 on_export_dir=self._choose_export_dir,
+                on_open_html_folder=self._open_html_folder,
             )
         self._settings_menu.popup_below(self._settings_btn)
 
@@ -1049,6 +1050,10 @@ class GraphicModeDialog(QDialog):
             return
         self._save_export_dir(export_dir)
         self._status_label.setText(f"默认导出位置已设为：{export_dir}")
+
+    def _open_html_folder(self):
+        folder = self._export_dir if self._export_dir and os.path.isdir(self._export_dir) else os.path.expanduser("~")
+        os.startfile(folder)
 
     def _export_html(self):
         self._save_notes()

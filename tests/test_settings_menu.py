@@ -53,6 +53,20 @@ class SettingsMenuTests(unittest.TestCase):
         menu._export_dir_action.trigger()
         self.assertEqual(called, [True])
 
+    def test_open_html_folder_action(self):
+        menu = SettingsMenu(None, self.config, self._tmp.name)
+        self.assertIsNone(menu._open_html_folder_action)
+        called = []
+        menu = SettingsMenu(
+            None, self.config, self._tmp.name,
+            on_export_dir=lambda: None,
+            on_open_html_folder=lambda: called.append(True),
+        )
+        texts = [action.text() for action in menu.actions()]
+        self.assertEqual(texts, ["快捷键", "导出位置", "打开HTML文件夹", "浅色模式", "检查更新"])
+        menu._open_html_folder_action.trigger()
+        self.assertEqual(called, [True])
+
     def test_theme_action_toggles_and_updates_label(self):
         menu = SettingsMenu(None, self.config, self._tmp.name)
         menu._theme_action.trigger()
