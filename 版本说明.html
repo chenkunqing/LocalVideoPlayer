@@ -145,11 +145,11 @@ footer b{color:#c4c4d1}
     <h1><span>KK Player</span> 版本说明</h1>
     <p class="sub">Windows 桌面本地视频播放器。极简风格，基于 libmpv 引擎，提供流畅播放、关键帧书签、视频库管理、播放列表与自动更新能力。</p>
     <div class="meta">
-      <div>当前代码版本<b>1.0.6</b></div>
-      <div>线上发布版本<b>1.0.3</b></div>
+      <div>当前代码版本<b>1.0.8</b></div>
+      <div>线上发布版本<b>1.0.8</b></div>
       <div>产品原名<b>PureView</b></div>
       <div>目标平台<b>Windows · Python 3.10+</b></div>
-      <div>文档生成<b>2026-12-15</b></div>
+      <div>文档生成<b>2026-12-17</b></div>
     </div>
   </div>
 </div>
@@ -159,8 +159,8 @@ footer b{color:#c4c4d1}
   <div class="banner">
     <div class="ico">⚠</div>
     <div>
-      <b>版本未同步</b>
-      <p>本地 <code>src/VERSION = 1.0.6</code> 已递增，但服务端发布清单 <code>server/releases/latest.json = 1.0.3</code>。即 1.0.6 为<b>本地待发版</b>，用户端当前只能收到 1.0.3。需执行 <code>bash server/publish.sh</code> 完成发版。</p>
+      <b>版本已同步</b>
+      <p>本地 <code>src/VERSION = 1.0.8</code> 与服务端发布清单 <code>server/releases/latest.json</code> 已同步为 1.0.8，用户端可检查更新。</p>
     </div>
   </div>
 
@@ -252,12 +252,13 @@ footer b{color:#c4c4d1}
     <div class="timeline">
 
       <div class="tl-item latest">
-        <span class="ver">1.0.6</span><span class="date">本地待发版</span><span class="badge pending">未发布</span>
+        <span class="ver">1.0.8</span><span class="date">线上当前版本</span><span class="badge">已发布</span>
         <ul>
-          <li>新增截图编辑窗口：支持箭头、方框、圆形、自由笔、文字、高亮、遮罩、裁剪</li>
-          <li>图文卡片新增「编辑截图」入口，保存后直接回写当前关键帧</li>
-          <li>编辑图与原图分离保存，支持撤销、重做和恢复原图</li>
-          <li>导出 HTML 自动使用编辑后的截图，备注与截图继续一一对应</li>
+          <li>截图编辑器重做：移动、矩形、椭圆、箭头、画笔、高亮、文字、马赛克、序号，支持撤销、重做、清空</li>
+          <li>文字/序号滚轮实时调字号，马赛克滚轮调颗粒大小</li>
+          <li>编辑器支持画布实时缩放与中键拖动平移</li>
+          <li>新增移动工具（V），已创建的文字、序号、图形可拖动位置</li>
+          <li>删除关键帧同步清理截图，启动时自动清理孤儿截图</li>
         </ul>
       </div>
 
@@ -331,10 +332,6 @@ footer b{color:#c4c4d1}
   <section>
     <h2>五、待处理项 <small>文档与代码不一致</small></h2>
     <div class="issues">
-      <div class="issue">
-        <b>1. 版本号不同步</b>
-        <p><code>src/VERSION=1.0.6</code> 与 <code>server/releases/latest.json=1.0.3</code> 不一致，1.0.6 尚未发版。</p>
-      </div>
       <div class="issue">
         <b>2. README 模块清单缺失</b>
         <p>README 项目结构只列 15 个模块，实际 <code>src/</code> 有 21 个，缺 theme、thumbnail_manager、updater、update_dialog、version、version.py 等新增文件。</p>

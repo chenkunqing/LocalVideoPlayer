@@ -37,8 +37,8 @@ KK Player 是 Windows 本地视频播放器。核心能力是视频播放、关�
 | 图文导出 | 图文模式右上「导出 HTML 说明书」 | `src/graphic_exporter.py` |
 | 图文导入 | 图文模式右上「导入 HTML」 | `src/graphic_importer.py` |
 | 粘贴列表导入 | 图文模式右上「粘贴列表」 | `src/text_import.py`, `src/graphic_mode_dialog.py` |
-| 截图编辑 | 图文卡片「编辑截图」 | `src/screenshot_editor.py` |
-| 测试 | `tests/` | `tests/test_graphic_exporter.py`, `tests/test_text_import.py` |
+| 截图编辑 | 图文卡片「编辑截图」 | `src/screenshot_editor.py`, `src/annotation/`（复用 Snipdraw 标注组件，MIT） |
+| 测试 | `tests/` | `tests/test_graphic_exporter.py`, `tests/test_text_import.py`, `tests/test_annotation_editor.py`, `tests/test_shot_cleanup.py` |
 
 ---
 
@@ -58,9 +58,9 @@ KK Player 是 Windows 本地视频播放器。核心能力是视频播放、关�
 
 ## 4. 当前产品版本
 
-- `src/VERSION`：`1.0.7`
+- `src/VERSION`：`1.0.8`
 - 状态：已发布
-- 服务端发布清单：`1.0.7`
+- 服务端发布清单：`1.0.8`
 - 发版命令：`bash server/publish.sh`
 - 发版前不要宣称用户端已收到新版本
 
