@@ -59,7 +59,7 @@ with open(r'$WIN_RELEASES_DIR\\patch.bin', 'wb') as f:
 print(f'补丁大小: {len(patch) / 1024 / 1024:.1f} MB')
 "
     PATCH_SIZE=$(stat -c%s "$RELEASES_DIR/patch.bin" 2>/dev/null || stat -f%z "$RELEASES_DIR/patch.bin")
-    PATCH_URL="http://${SERVER_IP}:3002/releases/patch.bin"
+    PATCH_URL="http://${SERVER_IP}/releases/patch.bin"
 else
     echo "本地无旧版 exe，跳过增量补丁（首次发版）"
 fi
@@ -78,7 +78,7 @@ import json, base64
 changelog = base64.b64decode('$CHANGELOG_B64').decode('utf-8').strip()
 data = {
     'version': '$VERSION',
-    'download_url': 'http://${SERVER_IP}:3002/releases/KKPlayer.exe',
+    'download_url': 'http://${SERVER_IP}/releases/KKPlayer.exe',
     'changelog': changelog,
     'file_size': $FILE_SIZE,
     'patch_url': '$PATCH_URL' or None,

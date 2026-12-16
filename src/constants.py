@@ -88,5 +88,5 @@ KEYFRAMES_FILE = "keyframes.json"
 LIBRARY_FILE = "library.json"
 SHORTCUTS_FILE = "shortcuts.json"
 UPDATE_CONFIG_FILE = "update.json"
-UPDATE_SERVER_URL = "http://43.139.81.132:3002"
+UPDATE_SERVER_URL = "http://43.139.81.132"
 # endregion
