@@ -1,9 +1,7 @@
 {
-  "version": "1.0.3",
-  "download_url": "http://119.91.95.23:3002/releases/KKPlayer.exe",
-  "changelog": "- chore: gitignore 添加发版产物 KKPlayer.exe\n- fix: 修复发版脚本 JSON 换行符问题及 Windows 兼容性\n- feat: 添加自动更新功能 + 深浅主题切换\n- refactor: 优化窗口拖拽调整大小和标题栏拖动\n- feat: 添加手动检查更新功能（自定义服务器 + 下载安装包）\n- feat: 新增 Shift+左右箭头按帧跳转快捷键\n- feat: 侧边栏底部显示版本号（git commit hash）\n- refactor: 用系统原生 startSystemResize 替代手动窗口拖拽调整，提升流畅度\n- refactor: 排除未使用的DLL和Python模块以减小打包体积(93MB→69MB)\n- refactor: 排除未使用的DLL和Python模块以减小打包体积(93MB→69MB)",
-  "file_size": 70348925,
-  "patch_url": "http://119.91.95.23:3002/releases/patch.bin",
-  "patch_size": 857772,
-  "prev_version": "1.0.2"
+  "version": "1.0.4",
+  "download_url": "http://43.139.81.132:3002/releases/KKPlayer.exe",
+  "changelog": "- release: v1.0.4\n- fix: 浅色模式 UI 修复 + 增量更新优化\n- fix: 修复打包 exe 缺少窗口图标的问题\n- feat: 增量更新(bsdiff4) + 语义版本号 + 发版脚本 Windows 路径修复\n- chore: gitignore 添加发版产物 KKPlayer.exe\n- fix: 修复发版脚本 JSON 换行符问题及 Windows 兼容性\n- feat: 添加自动更新功能 + 深浅主题切换\n- refactor: 优化窗口拖拽调整大小和标题栏拖动\n- feat: 添加手动检查更新功能（自定义服务器 + 下载安装包）\n- feat: 新增 Shift+左右箭头按帧跳转快捷键",
+  "file_size": 54459948,
+  "prev_version": "1.0.4"
 }

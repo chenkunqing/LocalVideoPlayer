@@ -23,6 +23,25 @@ class KeyframeManager:
             return []
         return list(entry["keyframes"])
 
+    def get_notes(self, file_path):
+        """获取关键帧备注，兼容仅含时间点的旧数据"""
+        entry = self._data.get(file_key(file_path))
+        if entry is None:
+            return {}
+        notes = entry.get("notes", {})
+        return {float(t): str(text) for t, text in notes.items()}
+
+    def set_notes(self, file_path, notes):
+        """保存关键帧备注"""
+        key = file_key(file_path)
+        entry = self._data.setdefault(
+            key, {"path": os.path.normpath(file_path), "keyframes": []}
+        )
+        entry["notes"] = {
+            str(float(t)): str(text) for t, text in notes.items() if str(text).strip()
+        }
+        self._save()
+
     def add_keyframe(self, file_path, time_pos):
         """在指定时间添加关键帧，自动去重（0.1秒内视为相同）"""
         key = file_key(file_path)
@@ -37,11 +56,11 @@ class KeyframeManager:
         return True
 
     def delete_keyframe(self, file_path, time_pos, tolerance=0.5):
-        """删除距离 time_pos 最近的关键帧（在容差范围内）"""
+        """删除距离 time_pos 最近的关键帧（在容差范围内），返回被删除的时间点或 None"""
         key = file_key(file_path)
         entry = self._data.get(key)
         if not entry or not entry["keyframes"]:
-            return False
+            return None
         kfs = entry["keyframes"]
         closest_idx = None
         closest_dist = float("inf")
@@ -51,9 +70,34 @@ class KeyframeManager:
                 closest_dist = dist
                 closest_idx = i
         if closest_dist <= tolerance:
-            kfs.pop(closest_idx)
+            removed = kfs.pop(closest_idx)
+            notes = entry.get("notes", {})
+            notes.pop(str(removed), None)
             self._save()
-            return True
+            return removed
+        return None
+
+    def iter_keyframes(self):
+        """遍历所有视频的所有关键帧，产出 (视频路径, 时间点)"""
+        for entry in self._data.values():
+            path = entry.get("path")
+            if not path:
+                continue
+            for kf in entry.get("keyframes", []):
+                yield path, float(kf)
+
+    def remove_keyframe(self, file_path, time_pos):
+        """按时间点精确删除关键帧，避免误删相邻关键帧"""
+        key = file_key(file_path)
+        entry = self._data.get(key)
+        if not entry:
+            return False
+        for index, kf in enumerate(entry["keyframes"]):
+            if abs(kf - time_pos) <= 0.01:
+                entry["keyframes"].pop(index)
+                entry.get("notes", {}).pop(str(kf), None)
+                self._save()
+                return True
         return False
 
     def get_next_keyframe(self, file_path, current_pos):

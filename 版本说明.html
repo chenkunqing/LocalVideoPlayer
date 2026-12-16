@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KK Player · 版本说明</title>
+<style>
+:root{
+  --bg:#0b0b10;
+  --panel:#14141c;
+  --panel2:#1b1b26;
+  --line:#2a2a38;
+  --text:#e8e8f0;
+  --muted:#8b8b9e;
+  --accent:#7c6cff;
+  --accent2:#4da3ff;
+  --warn:#ffb84d;
+  --ok:#4ade80;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:"Microsoft YaHei UI","Segoe UI",-apple-system,sans-serif;
+  line-height:1.6;padding:0 0 60px;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+
+/* Hero */
+.hero{
+  background:linear-gradient(135deg,#1a1530 0%,#101827 55%,#0b0b10 100%);
+  border-bottom:1px solid var(--line);
+  padding:52px 0 44px;margin-bottom:34px;
+}
+.hero .tag{
+  display:inline-block;font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--accent);border:1px solid rgba(124,108,255,.4);
+  padding:4px 12px;border-radius:20px;margin-bottom:18px;
+}
+.hero h1{font-size:42px;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
+.hero h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero .sub{color:var(--muted);font-size:15px;max-width:680px}
+.hero .meta{display:flex;gap:28px;margin-top:26px;flex-wrap:wrap}
+.hero .meta div{font-size:12px;color:var(--muted)}
+.hero .meta b{display:block;color:var(--text);font-size:16px;font-weight:600;margin-top:2px}
+
+/* Status banner */
+.banner{
+  display:flex;align-items:flex-start;gap:14px;
+  background:rgba(255,184,77,.07);border:1px solid rgba(255,184,77,.3);
+  border-radius:12px;padding:16px 20px;margin-bottom:36px;
+}
+.banner .ico{font-size:20px;line-height:1}
+.banner b{color:var(--warn)}
+.banner p{font-size:13px;color:#c9c9d4;margin-top:3px}
+.banner code{background:rgba(255,255,255,.06);padding:1px 6px;border-radius:4px;font-size:12px;color:var(--warn)}
+
+/* Sections */
+section{margin-bottom:42px}
+h2{
+  font-size:20px;font-weight:700;margin-bottom:18px;
+  display:flex;align-items:center;gap:11px;
+}
+h2::before{content:"";width:4px;height:20px;border-radius:2px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
+h2 small{font-size:12px;color:var(--muted);font-weight:400}
+
+/* Overview */
+.overview-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card p{font-size:14px;color:#c4c4d1}
+.stack-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.stack-tags span{
+  font-size:12px;background:var(--panel2);border:1px solid var(--line);
+  padding:5px 11px;border-radius:6px;color:#b9b9c9;
+}
+.stack-tags span b{color:var(--accent2);font-weight:600}
+
+/* Module cards */
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;transition:border-color .2s}
+.mod:hover{border-color:var(--accent)}
+.mod .no{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:1px}
+.mod h3{font-size:16px;margin:6px 0 8px}
+.mod .desc{font-size:13px;color:var(--muted);margin-bottom:12px}
+.mod .files{display:flex;flex-wrap:wrap;gap:5px}
+.mod .files i{
+  font-style:normal;font-size:11px;font-family:Consolas,monospace;
+  background:rgba(124,108,255,.09);color:#a9a0ff;
+  padding:3px 7px;border-radius:4px;
+}
+
+/* Timeline */
+.timeline{position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;margin-bottom:22px}
+.tl-item::before{
+  content:"";position:absolute;left:-24px;top:7px;width:12px;height:12px;
+  border-radius:50%;background:var(--panel);border:2px solid var(--accent);
+}
+.tl-item.latest::before{background:var(--accent);box-shadow:0 0 0 4px rgba(124,108,255,.18)}
+.tl-item .ver{font-size:15px;font-weight:700;color:var(--accent)}
+.tl-item .date{font-size:11px;color:var(--muted);margin-left:8px}
+.tl-item ul{list-style:none;margin-top:8px}
+.tl-item li{font-size:13px;color:#c4c4d1;padding-left:16px;position:relative;margin-bottom:5px}
+.tl-item li::before{content:"·";position:absolute;left:2px;color:var(--accent2);font-weight:700}
+.tl-item .badge{
+  display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;
+  background:rgba(74,222,128,.12);color:var(--ok);border:1px solid rgba(74,222,128,.3);margin-left:8px;
+}
+.tl-item .badge.pending{background:rgba(255,184,77,.1);color:var(--warn);border-color:rgba(255,184,77,.3)}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;background:var(--panel)}
+td{color:#c4c4d1}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--text);font-weight:600}
+.feature-grid{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+
+/* Issues */
+.issues{display:grid;gap:10px}
+.issue{
+  background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:8px;padding:14px 18px;
+}
+.issue b{font-size:13px}
+.issue p{font-size:12px;color:var(--muted);margin-top:4px}
+.issue code{font-family:Consolas,monospace;color:#a9a0ff;font-size:11px}
+
+footer{border-top:1px solid var(--line);padding-top:20px;margin-top:40px;font-size:12px;color:var(--muted)}
+footer b{color:#c4c4d1}
+
+@media(max-width:720px){
+  .overview-grid{grid-template-columns:1fr}
+  .hero h1{font-size:32px}
+  .wrap{padding:0 18px}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="tag">Product Version Brief</div>
+    <h1><span>KK Player</span> 版本说明</h1>
+    <p class="sub">Windows 桌面本地视频播放器。极简风格，基于 libmpv 引擎，提供流畅播放、关键帧书签、视频库管理、播放列表与自动更新能力。</p>
+    <div class="meta">
+      <div>当前代码版本<b>1.0.6</b></div>
+      <div>线上发布版本<b>1.0.3</b></div>
+      <div>产品原名<b>PureView</b></div>
+      <div>目标平台<b>Windows · Python 3.10+</b></div>
+      <div>文档生成<b>2026-12-15</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="banner">
+    <div class="ico">⚠</div>
+    <div>
+      <b>版本未同步</b>
+      <p>本地 <code>src/VERSION = 1.0.6</code> 已递增，但服务端发布清单 <code>server/releases/latest.json = 1.0.3</code>。即 1.0.6 为<b>本地待发版</b>，用户端当前只能收到 1.0.3。需执行 <code>bash server/publish.sh</code> 完成发版。</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>一、产品概览 <small>定位与技术栈</small></h2>
+    <div class="overview-grid">
+      <div class="card">
+        <p>KK Player 是一款面向本地视频的桌面播放器，采用 Win11 风格无边框窗口，深色为默认主题并支持浅色切换。核心能力全部来自成熟依赖，项目代码只负责编排与适配。</p>
+        <div class="stack-tags">
+          <span><b>PySide6</b> 6.6+ · 界面框架</span>
+          <span><b>python-mpv</b> 1.0.6+ · 播放引擎</span>
+          <span><b>libmpv-2.dll</b> · 解码核心</span>
+          <span><b>bsdiff4</b> · 增量更新</span>
+          <span><b>PyInstaller</b> 6+ · 打包</span>
+          <span><b>watchdog</b> · 开发热重载</span>
+          <span><b>JSON</b> · 数据持久化</span>
+        </div>
+      </div>
+      <div class="card">
+        <p><b style="color:#e8e8f0">支持格式（15 种）</b><br>MP4、MKV、AVI、MOV、WMV、FLV、WebM、M4V、TS、M2TS、MPG、MPEG、RM、RMVB、3GP</p>
+        <p style="margin-top:12px"><b style="color:#e8e8f0">使用入口</b><br><code style="color:#a9a0ff;font-size:12px">python src/main.py</code> · <code style="color:#a9a0ff;font-size:12px">python dev.py</code> · 命令行传文件路径</p>
+        <p style="margin-top:12px"><b style="color:#e8e8f0">打包输出</b><br><code style="color:#a9a0ff;font-size:12px">dist/KKPlayer.exe</code>（约 69 MB）</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>二、产品结构 <small>src/ 实际 21 个模块，按职责分五组</small></h2>
+    <div class="modules">
+
+      <div class="mod">
+        <div class="no">MODULE GROUP 01</div>
+        <h3>播放核心</h3>
+        <p class="desc">窗口编排、mpv 渲染、控制栏与进度条、无边框标题栏</p>
+        <div class="files">
+          <i>main.py</i><i>main_window.py</i><i>mpv_widget.py</i><i>controls_overlay.py</i><i>progress_bar.py</i><i>title_bar.py</i>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="no">MODULE GROUP 02</div>
+        <h3>内容管理</h3>
+        <p class="desc">文件夹递归扫描、时长探测、ffmpeg 缩略图、视频库与播放列表 UI</p>
+        <div class="files">
+          <i>video_library.py</i><i>video_scanner.py</i><i>thumbnail_manager.py</i><i>playlist_view.py</i><i>playlist_sidebar.py</i>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="no">MODULE GROUP 03</div>
+        <h3>关键帧书签</h3>
+        <p class="desc">任意位置打点、进度条可视化、快捷跳转、自动持久化</p>
+        <div class="files"><i>keyframe_manager.py</i></div>
+      </div>
+
+      <div class="mod">
+        <div class="no">MODULE GROUP 04</div>
+        <h3>交互与外观</h3>
+        <p class="desc">19 项快捷键注册/自定义/冲突交换、深浅主题单例管理</p>
+        <div class="files">
+          <i>shortcuts.py</i><i>shortcut_config.py</i><i>shortcut_settings.py</i><i>theme.py</i>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="no">MODULE GROUP 05</div>
+        <h3>更新与发版</h3>
+        <p class="desc">检查/下载/增量补丁、更新对话框、版本号读取、服务端一键发版</p>
+        <div class="files">
+          <i>updater.py</i><i>update_dialog.py</i><i>version.py</i><i>publish.sh</i><i>latest.json</i><i>docker-compose.yml</i><i>nginx.conf</i>
+        </div>
+      </div>
+
+      <div class="mod">
+        <div class="no">MODULE GROUP 06</div>
+        <h3>基础设施</h3>
+        <p class="desc">全局常量、通用工具函数、构建与开发脚本</p>
+        <div class="files">
+          <i>constants.py</i><i>utils.py</i><i>build.spec</i><i>dev.py</i><i>gen_icon.py</i>
+        </div>
+      </div>
+
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:14px">注：<code style="color:#a9a0ff">UI/</code> 目录为 6 个 HTML 设计原型（PureTune 音乐库界面），非当前产品实际界面；实际界面由 PySide6 代码构建。</p>
+  </section>
+
+  <section>
+    <h2>三、版本演进 <small>依据 latest.json 变更日志与 changelog/</small></h2>
+    <div class="timeline">
+
+      <div class="tl-item latest">
+        <span class="ver">1.0.6</span><span class="date">本地待发版</span><span class="badge pending">未发布</span>
+        <ul>
+          <li>新增截图编辑窗口：支持箭头、方框、圆形、自由笔、文字、高亮、遮罩、裁剪</li>
+          <li>图文卡片新增「编辑截图」入口，保存后直接回写当前关键帧</li>
+          <li>编辑图与原图分离保存，支持撤销、重做和恢复原图</li>
+          <li>导出 HTML 自动使用编辑后的截图，备注与截图继续一一对应</li>
+        </ul>
+      </div>
+
+      <div class="tl-item">
+        <span class="ver">1.0.5</span><span class="date">本地待发版</span><span class="badge pending">未发布</span>
+        <ul>
+          <li>新增图文模式分屏工作台：左侧视频时间轴，右侧截图+备注逐行卡片</li>
+          <li>关键帧自动生成原尺寸截图，截图与备注按时间点一一对应</li>
+          <li>新增 HTML 说明书导出：单文件、内嵌图片、左图右文表格</li>
+          <li>支持导入已导出的 HTML，还原截图与备注并继续编辑</li>
+          <li>备注按时间点持久化，删除关键帧时同步清理</li>
+        </ul>
+      </div>
+
+      <div class="tl-item">
+        <span class="ver">1.0.4</span><span class="date">本地待发版</span><span class="badge pending">未发布</span>
+        <ul>
+          <li>增量更新：bsdiff4 差异补丁，补丁约 0.8 MB，失败自动回退全量</li>
+          <li>窗口尺寸调整改用 WM_NCHITTEST 原生消息，标题栏改用 startSystemMove</li>
+          <li>修复打包 exe 缺少窗口图标（build.spec 打入 icon.ico）</li>
+          <li>浅色主题图标改为半月亮，修复视频列表黑块与 hover 效果</li>
+          <li>新增手动检查更新，支持自定义服务器与下载安装包</li>
+          <li>新增浅色主题，支持深色/浅色切换（默认深色）</li>
+        </ul>
+      </div>
+
+      <div class="tl-item">
+        <span class="ver">1.0.3</span><span class="date">线上当前版本 · 约 69 MB</span><span class="badge">已发布</span>
+        <ul>
+          <li>添加自动更新功能 + 深浅主题切换</li>
+          <li>优化窗口拖拽调整大小与标题栏拖动</li>
+          <li>新增 Shift+左右箭头逐帧跳转</li>
+          <li>侧边栏底部显示版本号</li>
+          <li>排除未使用的 DLL 和 Python 模块，打包体积 93 MB → 69 MB</li>
+          <li>修复发版脚本 JSON 换行符问题及 Windows 兼容性</li>
+        </ul>
+      </div>
+
+      <div class="tl-item">
+        <span class="ver">1.0.x 基础期</span><span class="date">changelog/2026-04-20 ~ 04-22</span>
+        <ul>
+          <li>播放器主体：15 种格式、倍速、音量、全屏、拖放播放、控制栏自动隐藏</li>
+          <li>关键帧书签、视频库分页扫描、播放列表卡片管理</li>
+          <li>19 项快捷键自定义、冲突检测与恢复默认</li>
+          <li>ffmpeg 异步缩略图缓存、时长批量探测持久化</li>
+          <li>软件由 PureView 更名为 KK Player</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>四、功能清单 <small>面向用户的能力</small></h2>
+    <div class="feature-grid">
+      <table>
+        <thead><tr><th>模块</th><th>已实现能力</th><th>持久化</th></tr></thead>
+        <tbody>
+          <tr><td>视频播放</td><td>15 种格式 · GPU 硬解 · 6 档倍速 · 音量/静音 · 拖放打开 · 逐帧跳转</td><td>—</td></tr>
+          <tr><td>关键帧书签</td><td>添加/删除 · 进度条标记 · 上下键跳转</td><td>keyframes.json</td></tr>
+          <tr><td>视频库</td><td>多文件夹递归扫描 · 元数据/缩略图/时长 · 最近 20 条 · 分页加载</td><td>library.json</td></tr>
+          <tr><td>播放列表</td><td>创建/重命名/删除 · 增删视频 · 渐变色卡片</td><td>library.json</td></tr>
+          <tr><td>快捷键</td><td>19 项可自定义 · 冲突自动交换 · 一键恢复默认</td><td>shortcuts.json</td></tr>
+          <tr><td>外观</td><td>深色/浅色主题 · Win11 无边框 · 控制栏 2.5s 淡出 · 四边自由缩放 · 全屏</td><td>settings.json</td></tr>
+          <tr><td>更新</td><td>手动检查 · 自定义服务器 · 全量/增量下载 · 启动安装包</td><td>update.json</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>五、待处理项 <small>文档与代码不一致</small></h2>
+    <div class="issues">
+      <div class="issue">
+        <b>1. 版本号不同步</b>
+        <p><code>src/VERSION=1.0.6</code> 与 <code>server/releases/latest.json=1.0.3</code> 不一致，1.0.6 尚未发版。</p>
+      </div>
+      <div class="issue">
+        <b>2. README 模块清单缺失</b>
+        <p>README 项目结构只列 15 个模块，实际 <code>src/</code> 有 21 个，缺 theme、thumbnail_manager、updater、update_dialog、version、version.py 等新增文件。</p>
+      </div>
+      <div class="issue">
+        <b>3. version.py 注释与实现不符</b>
+        <p>changelog 记载"优先读 git 提交号，打包环境回退读 VERSION"，但当前 <code>version.py</code> 只读 VERSION 文件，侧边栏展示的是语义化版本号而非 commit hash。</p>
+      </div>
+      <div class="issue">
+        <b>4. CLAUDE.md 架构章节为模板残留</b>
+        <p>其"架构概要"写的是 React + Vite + Zustand + Tiptap / Express + SQLite / shared/types.ts，与本项目 PySide6 桌面应用完全无关，建议删除或改写。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    数据来源：<b>README.md</b>、<b>src/VERSION</b>、<b>src/version.py</b>、<b>src/constants.py</b>、<b>server/publish.sh</b>、<b>server/releases/latest.json</b>、<b>changelog/</b> 与 <b>src/ 目录</b>实际文件。<br>
+    本说明由当前工作区代码状态生成，生成时间 2026-12-15。
+  </footer>
+
+</div>
+</body>
+</html>

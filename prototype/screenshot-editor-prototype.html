@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>截图编辑面板 · 图文编辑器原型</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #141417;
+    --panel-2: #1c1c22;
+    --panel-3: #24242b;
+    --line: #303038;
+    --text: #fafafa;
+    --muted: #8b8b96;
+    --accent: #8b5cf6;
+    --accent-2: #c4b5fd;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% -10%, rgba(139,92,246,.22), transparent 32%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    padding: 22px;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .page { max-width: 1500px; margin: 0 auto; }
+  .head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 16px; margin-bottom: 16px;
+  }
+  .head h1 { margin: 0 0 6px; font-size: 22px; }
+  .head p { margin: 0; color: var(--muted); font-size: 12px; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 30px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 99px;
+    background: var(--panel); color: #d4d4d8; font-size: 12px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .dot.amber { background: var(--amber); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1.35fr) minmax(330px, .65fr);
+    gap: 14px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .tools {
+    padding: 10px 8px;
+    display: flex; flex-direction: column; gap: 8px;
+    align-items: center;
+  }
+  .tool {
+    width: 48px; height: 48px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel-2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font-size: 11px; color: var(--muted);
+  }
+  .tool b { font-size: 16px; font-weight: 500; }
+  .tool:hover { border-color: rgba(139,92,246,.6); }
+  .tool.active {
+    border-color: var(--accent);
+    background: rgba(139,92,246,.18);
+    color: var(--accent-2);
+  }
+  .tool-sep { width: 36px; height: 1px; background: var(--line); margin: 3px 0; }
+
+  .editor { display: flex; flex-direction: column; }
+  .bar {
+    min-height: 54px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,.025), transparent);
+  }
+  .bar-title { font-size: 13px; font-weight: 600; }
+  .bar-title span { color: var(--accent-2); font-family: Consolas, monospace; }
+  .bar .spacer { flex: 1; }
+  .small {
+    height: 30px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel-2); font-size: 11px;
+  }
+  .small.primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .small.danger:hover { border-color: rgba(239,68,68,.5); color: #fca5a5; }
+
+  .canvas-wrap {
+    flex: 1;
+    min-height: 520px;
+    background:
+      linear-gradient(45deg, #101015 25%, transparent 25%) 0 0/20px 20px,
+      linear-gradient(-45deg, #101015 25%, transparent 25%) 0 10px/20px 20px,
+      #0d0d11;
+    display: grid; place-items: center;
+    padding: 26px;
+    overflow: auto;
+  }
+  .canvas {
+    width: min(820px, 100%);
+    aspect-ratio: 16 / 9;
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #3f3f46;
+    background:
+      radial-gradient(circle at 72% 28%, rgba(255,255,255,.22) 0 8%, transparent 9%),
+      linear-gradient(145deg, #1e293b, #0f172a 55%, #312e81);
+    box-shadow: 0 20px 60px rgba(0,0,0,.45);
+  }
+  .canvas::after {
+    content: "";
+    position: absolute; left: -8%; right: -8%; bottom: -34%; height: 72%;
+    background: linear-gradient(165deg, transparent 46%, rgba(139,92,246,.42) 47%);
+    transform: rotate(-5deg);
+  }
+  .mock-ui {
+    position: absolute; left: 8%; top: 18%; width: 84%; height: 60%;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 10px;
+    background: rgba(9,9,15,.55);
+    z-index: 2; padding: 18px;
+  }
+  .mock-line { height: 10px; border-radius: 4px; background: rgba(255,255,255,.18); margin-bottom: 12px; }
+  .mock-line.w70 { width: 70%; }
+  .mock-line.w50 { width: 50%; }
+  .mock-btn {
+    display: inline-block; margin-top: 14px;
+    padding: 8px 14px; border-radius: 7px;
+    background: rgba(139,92,246,.55);
+    font-size: 11px;
+  }
+
+  .anno { position: absolute; z-index: 5; }
+  .anno-box {
+    left: 58%; top: 48%; width: 23%; height: 20%;
+    border: 3px solid #f59e0b; border-radius: 6px;
+    box-shadow: 0 0 18px rgba(245,158,11,.35);
+  }
+  .anno-arrow {
+    left: 40%; top: 31%; width: 20%; height: 3px;
+    background: #22c55e; transform: rotate(12deg);
+    transform-origin: left center;
+  }
+  .anno-arrow::after {
+    content: ""; position: absolute; right: -2px; top: -7px;
+    border-left: 14px solid #22c55e;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+  }
+  .anno-text {
+    left: 21%; top: 58%;
+    background: rgba(0,0,0,.72);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 6px; padding: 7px 10px;
+    color: white; font-size: 13px;
+  }
+  .anno-highlight {
+    left: 30%; top: 20%; width: 24%; height: 12%;
+    background: rgba(250,204,21,.25);
+    border: 2px solid rgba(250,204,21,.8);
+    border-radius: 5px;
+  }
+  .anno-mask {
+    left: 11%; top: 20%; width: 16%; height: 10%;
+    background: repeating-linear-gradient(45deg,#18181b 0 5px,#3f3f46 5px 10px);
+    border: 1px solid #71717a; border-radius: 5px;
+  }
+  .crop-frame {
+    display: none;
+    left: 18%; top: 18%; width: 62%; height: 64%;
+    border: 2px dashed white;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.45);
+  }
+  .crop-frame.show { display: block; }
+  .crop-frame::before, .crop-frame::after {
+    content: ""; position: absolute; width: 12px; height: 12px;
+    border: 2px solid white;
+  }
+  .crop-frame::before { left: -2px; top: -2px; border-right: 0; border-bottom: 0; }
+  .crop-frame::after { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
+
+  .canvas-tag {
+    position: absolute; right: 12px; top: 12px; z-index: 8;
+    background: rgba(0,0,0,.7); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 6px; padding: 5px 8px; font-size: 11px;
+    font-family: Consolas, monospace;
+  }
+
+  .side { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .side h3 { margin: 0; font-size: 13px; }
+  .props {
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel-2); padding: 12px;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 10px; }
+  .row:last-child { margin-bottom: 0; }
+  .row span { color: var(--muted); }
+  .swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #52525b; }
+  .swatch.amber { background: #f59e0b; }
+  .swatch.green { background: #22c55e; }
+  .swatch.violet { background: #8b5cf6; }
+
+  .preview-card {
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel-2); overflow: hidden;
+  }
+  .preview-head {
+    display: flex; justify-content: space-between; padding: 9px 10px;
+    border-bottom: 1px solid var(--line); font-size: 11px;
+  }
+  .preview-head b { color: var(--accent-2); }
+  .preview-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+  .mini-shot {
+    aspect-ratio: 16/9; border-radius: 6px; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 72% 28%, rgba(255,255,255,.22) 0 8%, transparent 9%),
+                linear-gradient(145deg,#1e293b,#0f172a 55%,#312e81);
+  }
+  .mini-shot::after {
+    content: ""; position: absolute; left: 20%; top: 46%; width: 28%; height: 22%;
+    border: 2px solid #f59e0b; border-radius: 4px;
+  }
+  .mini-edit {
+    position: absolute; z-index: 3;
+    right: 6px; bottom: 6px;
+    height: 26px; padding: 0 9px;
+    border: 1px solid rgba(255,255,255,.28); border-radius: 6px;
+    background: rgba(9,9,11,.82); color: white; font-size: 10px;
+  }
+  .mini-edit:hover { border-color: #c4b5fd; background: rgba(139,92,246,.5); }
+  .mini-note {
+    background: rgba(9,9,11,.55); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px; color: #d4d4d8;
+    font-size: 11px; line-height: 1.6;
+  }
+  .state {
+    border: 1px dashed rgba(139,92,246,.45);
+    background: rgba(139,92,246,.08);
+    border-radius: 10px; padding: 10px 12px;
+    color: #ddd6fe; font-size: 11px; line-height: 1.7;
+  }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+  .actions button {
+    height: 36px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel-2); font-size: 12px;
+  }
+  .actions .save { grid-column: 1 / -1; background: #7c3aed; border-color: #7c3aed; color: white; }
+
+  .notes {
+    margin-top: 18px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel); overflow: hidden;
+  }
+  .notes-head { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .notes-head h2 { margin: 0; font-size: 15px; }
+  .notes-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); }
+  .note-card { background: var(--panel); padding: 14px; }
+  .note-card h4 { margin: 0 0 8px; color: var(--accent-2); font-size: 12px; }
+  .note-card p { margin: 0; color: #d4d4d8; font-size: 11px; line-height: 1.75; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 14px);
+    background: #18181b; border: 1px solid #3f3f46; border-radius: 9px;
+    padding: 9px 14px; font-size: 12px; opacity: 0; pointer-events: none;
+    transition: .18s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 1100px) {
+    .workspace { grid-template-columns: 68px 1fr; }
+    .side { grid-column: 1 / -1; }
+    .notes-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>截图编辑面板原型</h1>
+      <p>从图文卡片点击截图进入编辑；保存后直接回写当前关键帧卡片。</p>
+    </div>
+    <div class="pills">
+      <span class="pill"><i class="dot"></i>当前 KF-02 · 0:45</span>
+      <span class="pill"><i class="dot amber" id="saveDot"></i><span id="saveText">未保存编辑</span></span>
+      <span class="pill">原图可恢复</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel tools">
+      <button class="tool active" data-tool="选择"><b>↖</b>选择</button>
+      <button class="tool" data-tool="箭头"><b>↗</b>箭头</button>
+      <button class="tool" data-tool="方框"><b>□</b>方框</button>
+      <button class="tool" data-tool="圆形"><b>○</b>圆形</button>
+      <button class="tool" data-tool="自由笔"><b>✎</b>自由笔</button>
+      <div class="tool-sep"></div>
+      <button class="tool" data-tool="文字"><b>T</b>文字</button>
+      <button class="tool" data-tool="高亮"><b>▣</b>高亮</button>
+      <button class="tool" data-tool="遮罩"><b>▧</b>遮罩</button>
+      <button class="tool" id="cropTool"><b>⌗</b>裁剪</button>
+    </aside>
+
+    <section class="panel editor">
+      <div class="bar">
+        <div class="bar-title">截图编辑器 · <span>KF-02 · 0:45</span></div>
+        <div class="spacer"></div>
+        <button class="small" id="undoBtn">撤销</button>
+        <button class="small" id="redoBtn">重做</button>
+        <button class="small" id="addTextBtn">添加文字</button>
+        <button class="small danger" id="resetBtn">恢复原图</button>
+      </div>
+
+      <div class="canvas-wrap">
+        <div class="canvas" id="canvas">
+          <div class="mock-ui">
+            <div class="mock-line w70"></div>
+            <div class="mock-line w50"></div>
+            <div class="mock-line w70"></div>
+            <div class="mock-btn">自动同步</div>
+          </div>
+
+          <div class="anno anno-highlight"></div>
+          <div class="anno anno-mask"></div>
+          <div class="anno anno-arrow"></div>
+          <div class="anno anno-box"></div>
+          <div class="anno anno-text">点击开启自动同步</div>
+          <div class="crop-frame" id="cropFrame"></div>
+          <div class="canvas-tag">编辑预览 · 1920 × 1080</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel side">
+      <h3>编辑属性</h3>
+      <div class="props">
+        <div class="row"><span>当前工具</span><b id="currentTool">选择</b></div>
+        <div class="row"><span>标注颜色</span><i class="swatch amber"></i></div>
+        <div class="row"><span>高亮颜色</span><i class="swatch green"></i></div>
+        <div class="row"><span>文字颜色</span><i class="swatch violet"></i></div>
+        <div class="row"><span>裁剪比例</b></span><span>16:9 · 自由</span></div>
+      </div>
+
+      <h3>回到图文卡片</h3>
+      <div class="preview-card">
+        <div class="preview-head"><b>KF-02 · 0:45</b><span>左图右文</span></div>
+        <div class="preview-row">
+          <div class="mini-shot"><button class="mini-edit" id="editEntryBtn">编辑截图</button></div>
+          <div class="mini-note">演示关键操作步骤：在设置面板中开启“自动同步”。</div>
+        </div>
+      </div>
+
+      <div class="state">
+        保存后：编辑图替换该卡片截图。导出 HTML 时，仍按左截图、右备注并排展示。原图保留，可随时恢复。
+      </div>
+
+      <div class="actions">
+        <button id="cancelBtn">取消</button>
+        <button id="restoreBtn">恢复默认</button>
+        <button class="save" id="saveBtn">保存编辑并回到图文卡片</button>
+      </div>
+    </section>
+  </main>
+
+  <section class="notes">
+    <div class="notes-head"><h2>功能与异常说明</h2></div>
+    <div class="notes-grid">
+      <article class="note-card">
+        <h4>功能目标</h4>
+        <p>在图文模式内直接编辑截图，减少外部工具往返，让说明更准确。</p>
+      </article>
+      <article class="note-card">
+        <h4>核心能力</h4>
+        <p>标注、裁剪、文字、高亮、遮罩、撤销重做、恢复原图，覆盖教学与文档常用场景。</p>
+      </article>
+      <article class="note-card">
+        <h4>输出整合</h4>
+        <p>保存后回写当前卡片；导出 HTML 时使用编辑后截图，备注仍显示在右侧。</p>
+      </article>
+      <article class="note-card">
+        <h4>异常处理</h4>
+        <p>尺寸不匹配等比适配；未保存时提醒；保存失败保留编辑态；损坏截图阻止编辑。</p>
+      </article>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const toast = document.getElementById("toast");
+  const saveDot = document.getElementById("saveDot");
+  const saveText = document.getElementById("saveText");
+  const cropFrame = document.querySelector(".crop-frame");
+  let toastTimer = null;
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+
+  function markDirty() {
+    saveDot.classList.add("amber");
+    saveText.textContent = "未保存编辑";
+  }
+
+  document.querySelectorAll(".tool[data-tool]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tool").forEach(item => item.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("currentTool").textContent = btn.dataset.tool;
+      showToast(`已选择工具：${btn.dataset.tool}`);
+      markDirty();
+    });
+  });
+
+  document.getElementById("cropTool").addEventListener("click", () => {
+    cropFrame.classList.toggle("show");
+    document.getElementById("currentTool").textContent = "裁剪";
+    showToast("裁剪框已切换");
+    markDirty();
+  });
+
+  document.getElementById("editEntryBtn").addEventListener("click", () => {
+    document.getElementById("canvas").style.borderColor = "#8b5cf6";
+    showToast("已进入 KF-02 截图编辑");
+  });
+
+  document.getElementById("undoBtn").addEventListener("click", () => showToast("已撤销上一步编辑"));
+  document.getElementById("redoBtn").addEventListener("click", () => showToast("已重做编辑"));
+
+  document.getElementById("addTextBtn").addEventListener("click", () => {
+    const canvas = document.getElementById("canvas");
+    const el = document.createElement("div");
+    el.className = "anno anno-text";
+    el.style.left = `${28 + Math.random() * 28}%`;
+    el.style.top = `${62 + Math.random() * 12}%`;
+    el.textContent = "重点说明";
+    canvas.appendChild(el);
+    markDirty();
+    showToast("已添加文字，可拖动调整位置");
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    document.querySelectorAll(".anno-text").forEach(el => el.remove());
+    cropFrame.classList.remove("show");
+    markDirty();
+    showToast("已恢复原图与初始标注");
+  });
+
+  document.getElementById("restoreBtn").addEventListener("click", () => {
+    document.getElementById("saveDot").classList.remove("amber");
+    document.getElementById("saveText").textContent = "已恢复默认";
+    showToast("已恢复默认编辑状态");
+  });
+
+  document.getElementById("cancelBtn").addEventListener("click", () => {
+    showToast("已取消编辑，回到图文卡片");
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", saveEdit);
+
+  function saveEdit() {
+    document.getElementById("saveDot").classList.remove("amber");
+    document.getElementById("saveText").textContent = "编辑已保存";
+    showToast("编辑已保存到 KF-02 卡片");
+  }
+</script>
+
+</body>
+</html>

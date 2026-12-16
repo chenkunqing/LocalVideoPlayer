@@ -350,6 +350,10 @@ class PlaylistSidebar(QWidget):
             background: transparent;
         """)
 
+    def set_nav(self, key: str) -> None:
+        if key in self._nav_items:
+            self._on_nav_clicked(key)
+
     def _on_nav_clicked(self, key: str):
         if key == self._current_nav:
             return

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图文模式 · HTML 原型</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #141416;
+    --panel-2: #1c1c20;
+    --border: #2d2d33;
+    --text: #fafafa;
+    --muted: #8b8b95;
+    --accent: #8b5cf6;
+    --accent-2: #a78bfa;
+    --success: #22c55e;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #1d1930 0, var(--bg) 55%);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+
+  button, textarea { font: inherit; }
+
+  .stage {
+    width: min(1280px, 100%);
+    aspect-ratio: 16 / 9;
+    min-height: 560px;
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .6);
+  }
+
+  .title-bar {
+    height: 38px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .window-dots { display: flex; gap: 7px; }
+  .window-dots i {
+    width: 9px; height: 9px; border-radius: 50%; background: #3f3f46;
+  }
+  .window-dots i:nth-child(1) { background: #ef4444; }
+  .window-dots i:nth-child(2) { background: #f59e0b; }
+  .window-dots i:nth-child(3) { background: #22c55e; }
+
+  .video-area {
+    position: absolute;
+    inset: 38px 0 104px;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.65)),
+      radial-gradient(circle at 70% 35%, #4c1d95 0, transparent 28%),
+      linear-gradient(135deg, #111827 0%, #020617 55%, #1e1b4b 100%);
+    display: grid;
+    place-items: center;
+  }
+
+  .video-area::before {
+    content: "";
+    width: 56%;
+    height: 42%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(139,92,246,.35), transparent 68%);
+    filter: blur(18px);
+  }
+
+  .video-label {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    letter-spacing: .08em;
+  }
+  .video-label strong {
+    display: block;
+    font-size: 28px;
+    margin-bottom: 10px;
+  }
+  .video-label span { color: var(--muted); font-size: 13px; }
+
+  .marker {
+    position: absolute;
+    bottom: 18px;
+    width: 10px; height: 10px;
+    background: var(--accent-2);
+    transform: rotate(45deg);
+    box-shadow: 0 0 14px var(--accent);
+  }
+  .marker:nth-of-type(1) { left: 18%; }
+  .marker:nth-of-type(2) { left: 41%; }
+  .marker:nth-of-type(3) { left: 67%; }
+
+  .controls {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 104px;
+    background: linear-gradient(180deg, rgba(20,20,22,.85), var(--panel));
+    padding: 16px 24px;
+    border-top: 1px solid rgba(255,255,255,.04);
+  }
+
+  .progress {
+    height: 5px;
+    background: #3f3f46;
+    border-radius: 99px;
+    position: relative;
+  }
+  .progress::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 62%;
+    background: var(--accent);
+    border-radius: inherit;
+  }
+  .progress::after {
+    content: "";
+    position: absolute;
+    left: 62%; top: 50%;
+    width: 12px; height: 12px;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 50%;
+  }
+
+  .control-row {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .icon-btn {
+    width: 38px; height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel-2);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .time { color: var(--muted); font-size: 12px; font-family: Consolas, monospace; }
+  .spacer { flex: 1; }
+
+  .graphic-btn {
+    height: 34px;
+    padding: 0 16px;
+    border: 1px solid var(--accent);
+    border-radius: 9px;
+    background: rgba(139,92,246,.18);
+    color: #ddd6fe;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .graphic-btn:hover { background: rgba(139,92,246,.3); }
+
+  .hint {
+    position: absolute;
+    right: 22px;
+    bottom: 116px;
+    color: #c4b5fd;
+    font-size: 12px;
+    background: rgba(9,9,11,.78);
+    border: 1px solid rgba(139,92,246,.45);
+    border-radius: 8px;
+    padding: 7px 11px;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(3,3,6,.76);
+    backdrop-filter: blur(5px);
+    display: grid;
+    place-items: center;
+    padding: 26px;
+    z-index: 10;
+  }
+  .overlay[hidden] { display: none; }
+
+  .dialog {
+    width: min(980px, 100%);
+    height: min(700px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 24px 80px rgba(0,0,0,.7);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .dialog-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dialog-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .dialog-title h2 { margin: 0; font-size: 18px; }
+  .dialog-title span { color: var(--muted); font-size: 12px; }
+  .dialog-sub {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .progress-line {
+    flex: 1;
+    height: 6px;
+    background: #27272a;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-line i {
+    display: block;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  }
+  .done { color: #86efac; }
+  .paused-note { color: var(--accent-2); white-space: nowrap; }
+
+  .frame-list {
+    flex: 1;
+    overflow: auto;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 430px 1fr;
+    gap: 16px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel-2);
+  }
+
+  .shot {
+    aspect-ratio: 16 / 9;
+    border-radius: 9px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #3f3f46;
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+  }
+  .shot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 72% 28%, rgba(255,255,255,.22) 0 8%, transparent 9%),
+      linear-gradient(160deg, transparent 45%, rgba(0,0,0,.55) 46%);
+  }
+  .shot::after {
+    content: "";
+    position: absolute;
+    left: -10%; right: -10%; bottom: -30%;
+    height: 70%;
+    background: linear-gradient(160deg, transparent 48%, rgba(139,92,246,.45) 49%);
+    transform: rotate(-6deg);
+  }
+  .shot-2 { background: linear-gradient(145deg, #312e81, #0f172a); }
+  .shot-3 { background: linear-gradient(145deg, #4c1d95, #111827); }
+
+  .shot-tag {
+    position: absolute;
+    left: 12px; top: 12px;
+    z-index: 2;
+    background: rgba(0,0,0,.62);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-family: Consolas, monospace;
+  }
+
+  .note-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .note-title { font-size: 13px; color: #d4d4d8; }
+  .note-title b { color: var(--accent-2); }
+
+  textarea {
+    flex: 1;
+    min-height: 106px;
+    resize: none;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: rgba(9,9,11,.55);
+    color: var(--text);
+    padding: 11px 12px;
+    line-height: 1.6;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+
+  .dialog-foot {
+    border-top: 1px solid var(--border);
+    padding: 14px 22px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    background: #111113;
+  }
+  .btn {
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #222226;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .btn.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: #7c3aed; }
+
+  .preview {
+    position: absolute;
+    inset: 0;
+    background: #eef0f4;
+    color: #18181b;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    padding: 22px 28px;
+  }
+  .preview.show { display: flex; }
+  .preview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .preview-head h2 { margin: 0 0 4px; font-size: 22px; }
+  .preview-head p { margin: 0; color: #71717a; font-size: 12px; }
+  .preview-actions { display: flex; gap: 10px; }
+  .preview-actions .btn {
+    background: white;
+    border-color: #d4d4d8;
+    color: #18181b;
+  }
+  .preview-actions .btn.primary { background: #18181b; color: white; border-color: #18181b; }
+
+  .paper {
+    flex: 1;
+    overflow: auto;
+    background: white;
+    border: 1px solid #d4d4d8;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.08);
+  }
+  .paper h3 { margin: 0 0 6px; font-size: 20px; }
+  .paper .meta { color: #71717a; font-size: 12px; margin-bottom: 18px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  th, td {
+    border: 1px solid #e4e4e7;
+    padding: 14px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: #fafafa; font-size: 13px; }
+  td:nth-child(1) { width: 58%; }
+  td:nth-child(2) { width: 42%; line-height: 1.75; white-space: pre-wrap; }
+  .export-shot {
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+  }
+  .export-shot.shot-2 { background: linear-gradient(145deg, #312e81, #0f172a); }
+  .export-shot.shot-3 { background: linear-gradient(145deg, #4c1d95, #111827); }
+  .export-shot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 72% 28%, rgba(255,255,255,.22) 0 8%, transparent 9%),
+      linear-gradient(160deg, transparent 45%, rgba(0,0,0,.52) 46%);
+  }
+  .export-shot::after {
+    content: "";
+    position: absolute;
+    left: -10%; right: -10%; bottom: -30%;
+    height: 70%;
+    background: linear-gradient(160deg, transparent 48%, rgba(139,92,246,.45) 49%);
+    transform: rotate(-6deg);
+  }
+  .caption {
+    margin-top: 8px;
+    color: #71717a;
+    font-size: 12px;
+  }
+
+  .toast {
+    position: absolute;
+    left: 50%; bottom: 26px;
+    transform: translate(-50%, 20px);
+    background: rgba(24,24,27,.95);
+    color: white;
+    border: 1px solid #3f3f46;
+    border-radius: 9px;
+    padding: 9px 14px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: .2s;
+    z-index: 30;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    .stage { min-height: 760px; }
+    .card { grid-template-columns: 1fr; }
+    .preview { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="title-bar">
+    <div class="window-dots"><i></i><i></i><i></i></div>
+    <div>KK Player · 演示视频.mp4</div>
+    <div>窗口控制</div>
+  </div>
+
+  <div class="video-area">
+    <div class="video-label">
+      <strong>演示视频</strong>
+      <span>关键帧：00:12 · 00:45 · 01:28</span>
+    </div>
+    <i class="marker"></i><i class="marker"></i><i class="marker"></i>
+    <div class="hint">点击「图文模式」进入</div>
+  </div>
+
+  <div class="controls">
+    <div class="progress"></div>
+    <div class="control-row">
+      <button class="icon-btn">▶</button>
+      <button class="icon-btn">‹</button>
+      <button class="icon-btn">›</button>
+      <button class="icon-btn">🔊</button>
+      <span class="time">00:54 / 02:10</span>
+      <span class="spacer"></span>
+      <button class="icon-btn">＋</button>
+      <button class="graphic-btn" id="openGraphic">图文模式</button>
+      <button class="icon-btn">1.0x</button>
+      <button class="icon-btn">⛶</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="graphicOverlay">
+    <div class="dialog">
+      <div class="dialog-head">
+        <div class="dialog-title">
+          <h2>图文模式</h2>
+          <span>演示视频.mp4 · 3 个关键帧</span>
+        </div>
+        <div class="dialog-sub">
+          <span class="done">✓ 已生成 3/3 张截图</span>
+          <div class="progress-line"><i></i></div>
+          <span class="paused-note">播放窗口已暂停并隐藏 · 快捷键与播放模式一致</span>
+        </div>
+      </div>
+
+      <div class="frame-list" id="frameList">
+        <div class="card">
+          <div class="shot shot-1"><span class="shot-tag">关键帧 01 · 00:12</span></div>
+          <div class="note-pane">
+            <div class="note-title"><b>截图 01</b> · 00:12 · 备注可编辑</div>
+            <textarea>开场画面：主角进入会议室，镜头从窗外缓慢推向室内。</textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="shot shot-2"><span class="shot-tag">关键帧 02 · 00:45</span></div>
+          <div class="note-pane">
+            <div class="note-title"><b>截图 02</b> · 00:45 · 备注可编辑</div>
+            <textarea>演示关键操作步骤：在设置面板中开启“自动同步”。</textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="shot shot-3"><span class="shot-tag">关键帧 03 · 01:28</span></div>
+          <div class="note-pane">
+            <div class="note-title"><b>截图 03</b> · 01:28 · 备注可编辑</div>
+            <textarea>结果确认：状态变为“已完成”，右侧出现成功提示。</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-foot">
+        <button class="btn" id="closeGraphic">关闭</button>
+        <button class="btn primary" id="exportBtn">导出 HTML 说明书</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview" id="preview">
+    <div class="preview-head">
+      <div>
+        <h2>导出的 HTML 说明书</h2>
+        <p>单文件 · 图片内嵌 · 左侧截图 / 右侧备注</p>
+      </div>
+      <div class="preview-actions">
+        <button class="btn" id="backBtn">返回编辑</button>
+        <button class="btn primary" id="downloadBtn">模拟下载</button>
+      </div>
+    </div>
+    <div class="paper">
+      <h3>演示视频.mp4</h3>
+      <div class="meta">共 3 个关键帧 · 导出于 2026-12-15</div>
+      <table>
+        <thead>
+          <tr><th>关键帧截图</th><th>备注说明</th></tr>
+        </thead>
+        <tbody id="previewBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">原型演示：实际功能将下载 .html 文件</div>
+</div>
+
+<script>
+  const openBtn = document.getElementById('openGraphic');
+  const closeBtn = document.getElementById('closeGraphic');
+  const overlay = document.getElementById('graphicOverlay');
+  const exportBtn = document.getElementById('exportBtn');
+  const preview = document.getElementById('preview');
+  const backBtn = document.getElementById('backBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const previewBody = document.getElementById('previewBody');
+  const toast = document.getElementById('toast');
+
+  function setGraphicOpen(open) {
+    overlay.hidden = !open;
+    // 进入图文模式：暂停并隐藏播放窗口；关闭后恢复
+    document.querySelector('.video-area').style.visibility = open ? 'hidden' : '';
+    document.querySelector('.controls').style.visibility = open ? 'hidden' : '';
+  }
+
+  openBtn.addEventListener('click', () => setGraphicOpen(true));
+  closeBtn.addEventListener('click', () => setGraphicOpen(false));
+
+  // 与播放模式一致的快捷键；备注框聚焦时不拦截
+  const SHORTCUTS = {
+    play_pause: 'Space', keyframe_add: 'K', keyframe_delete: 'Shift+K',
+    keyframe_next: 'Down', keyframe_prev: 'Up',
+    seek_forward_1: 'Right', seek_backward_1: 'Left',
+    seek_forward_3: 'Ctrl+Right', seek_backward_3: 'Ctrl+Left',
+    frame_forward: 'Shift+Right', frame_backward: 'Shift+Left',
+    volume_up: 'Shift+Up', volume_down: 'Shift+Down', mute_toggle: 'M',
+    fullscreen_toggle: 'F', escape_fullscreen: 'Escape',
+    speed_up: ']', speed_down: '[', speed_reset: 'Backspace'
+  };
+
+  document.addEventListener('keydown', event => {
+    if (overlay.hidden) return;
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+    const key = event.key;
+    if (key === 'Escape') { event.preventDefault(); setGraphicOpen(false); return; }
+    if (key === ' ' || key === 'ArrowLeft' || key === 'ArrowRight' ||
+        key === 'ArrowUp' || key === 'ArrowDown' || key === 'k' || key === 'K' ||
+        key === 'm' || key === 'M' || key === 'f' || key === 'F' ||
+        key === ']' || key === '[' || key === 'Backspace') {
+      event.preventDefault();
+      toast.textContent = `快捷键 ${key === ' ' ? 'Space' : key}（与播放模式一致）`;
+      toast.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove('show'), 1200);
+    }
+  });
+
+  function escapeHtml(value) {
+    return value.replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function shotClassOf(card) {
+    const shot = card.querySelector('.shot');
+    if (shot.classList.contains('shot-2')) return 'shot-2';
+    if (shot.classList.contains('shot-3')) return 'shot-3';
+    return '';
+  }
+
+  exportBtn.addEventListener('click', () => {
+    const cards = [...document.querySelectorAll('#frameList .card')];
+    previewBody.innerHTML = cards.map((card, index) => {
+      const note = card.querySelector('textarea').value.trim();
+      const tag = card.querySelector('.shot-tag').textContent;
+      const className = shotClassOf(card);
+      return `
+        <tr>
+          <td>
+            <div class="export-shot ${className}"></div>
+            <div class="caption">关键帧 ${String(index + 1).padStart(2, '0')} · ${escapeHtml(tag.split('·').pop().trim())}</div>
+          </td>
+          <td>${escapeHtml(note) || '<span style=\"color:#a1a1aa\">暂无备注</span>'}</td>
+        </tr>`;
+    }).join('');
+    preview.classList.add('show');
+  });
+
+  backBtn.addEventListener('click', () => preview.classList.remove('show'));
+
+  downloadBtn.addEventListener('click', () => {
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1800);
+  });
+</script>
+
+</body>
+</html>

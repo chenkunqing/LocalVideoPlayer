@@ -9,6 +9,7 @@ import time
 from PySide6.QtCore import QThread, Signal
 
 from constants import THUMBNAIL_SEEK_RATIO
+from utils import keyframe_shot_path
 
 
 def _thumb_path(video_path: str, thumb_dir: str) -> str:
@@ -62,6 +63,89 @@ def _generate_one(path: str, seek: float, out: str) -> bool:
         except Exception:
             pass
         return False
+
+
+def _capture_keyframe(path: str, seek: float, out: str) -> bool:
+    """按指定时间点截取一帧原尺寸画面，成功返回 True"""
+    import mpv
+
+    locale.setlocale(locale.LC_NUMERIC, "C")
+    seekable_evt = threading.Event()
+
+    player = mpv.MPV(
+        ao="null",
+        really_quiet=True,
+        vo="null",
+        aid="no",
+        sid="no",
+        pause=True,
+    )
+    player["hr-seek"] = "yes"
+    player["screenshot-format"] = "jpg"
+
+    @player.property_observer("seekable")
+    def _on_seekable(_name: str, value: object) -> None:
+        if value:
+            seekable_evt.set()
+
+    try:
+        player.play(path)
+        if not seekable_evt.wait(timeout=8):
+            return False
+
+        player.command("seek", str(seek), "absolute+exact")
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            position = player.time_pos
+            if isinstance(position, (int, float)) and abs(position - seek) <= 0.25:
+                break
+            time.sleep(0.05)
+        else:
+            return False
+        time.sleep(0.15)
+
+        player.screenshot_to_file(out, includes="video")
+        return os.path.isfile(out) and os.path.getsize(out) > 0
+    except Exception:
+        return False
+    finally:
+        try:
+            player.terminate()
+        except Exception:
+            pass
+
+
+def capture_keyframe(video_path: str, time_pos: float, shot_dir: str) -> dict:
+    """截取单个关键帧，返回时间点与截图路径映射"""
+    return capture_keyframes(video_path, [time_pos], shot_dir)[0]
+
+
+def capture_keyframes(
+    video_path: str,
+    times: list[float],
+    shot_dir: str,
+    progress=None,
+) -> list[dict]:
+    """批量截取关键帧，返回按时间点顺序排列的截图映射"""
+    os.makedirs(shot_dir, exist_ok=True)
+    result: list[dict] = []
+
+    for index, seek in enumerate(times, start=1):
+        out = keyframe_shot_path(video_path, seek, shot_dir)
+        try:
+            os.remove(out)
+        except FileNotFoundError:
+            pass
+
+        success = _capture_keyframe(video_path, seek, out)
+        result.append({
+            "time": seek,
+            "path": out if success else None,
+        })
+        if progress:
+            progress(index, len(times))
+
+    return result
 
 
 def generate_thumbnails(

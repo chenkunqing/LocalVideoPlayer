@@ -4,7 +4,7 @@
 set -e
 
 SERVER_USER="root"
-SERVER_IP="119.91.95.23"
+SERVER_IP="43.139.81.132"
 SERVER_DIR="~/kkplayer/server/releases"
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"

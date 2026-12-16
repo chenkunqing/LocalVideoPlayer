@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML 说明书 · 导出与导入编辑原型</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #141416;
+    --panel-2: #1c1c20;
+    --border: #2e2e35;
+    --text: #fafafa;
+    --muted: #8b8b95;
+    --accent: #8b5cf6;
+    --accent-2: #c4b5fd;
+    --green: #22c55e;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 0, rgba(139,92,246,.2), transparent 32%), var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    padding: 22px;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .page { max-width: 1400px; margin: 0 auto; }
+  .page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .page-head h1 { margin: 0 0 6px; font-size: 22px; }
+  .page-head p { margin: 0; color: var(--muted); font-size: 12px; }
+
+  .status-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 30px; padding: 0 12px;
+    border: 1px solid var(--border); border-radius: 99px;
+    background: var(--panel); color: #d4d4d8; font-size: 12px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+  .browser {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.5);
+    position: relative;
+  }
+  .browser-bar {
+    height: 42px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .dots { display: flex; gap: 7px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: #3f3f46; }
+  .dots i:nth-child(1) { background: #ef4444; }
+  .dots i:nth-child(2) { background: #f59e0b; }
+  .dots i:nth-child(3) { background: #22c55e; }
+  .address {
+    flex: 1;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #0f0f12;
+    color: var(--muted);
+    display: flex; align-items: center;
+    padding: 0 10px;
+    font-size: 11px;
+    font-family: Consolas, monospace;
+  }
+
+  .toolbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #101013;
+  }
+  .toolbar .spacer { flex: 1; }
+  .btn {
+    height: 32px; padding: 0 13px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel-2); font-size: 12px;
+  }
+  .btn:hover { background: var(--panel); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn.primary:hover { background: #7c3aed; }
+
+  .doc-wrap {
+    background: #e4e4e7;
+    padding: 28px;
+    min-height: 560px;
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .paper {
+    max-width: 1120px;
+    margin: 0 auto;
+    background: white;
+    color: #18181b;
+    border-radius: 10px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.16);
+    padding: 30px;
+  }
+  .paper h2 { margin: 0 0 6px; font-size: 24px; }
+  .paper .meta { margin: 0 0 22px; color: #71717a; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 1px solid #e4e4e7; padding: 14px; vertical-align: top; text-align: left; }
+  th { background: #fafafa; font-size: 13px; }
+  td:first-child { width: 58%; }
+  td:last-child { width: 42%; line-height: 1.8; white-space: pre-wrap; }
+
+  .shot {
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    background: radial-gradient(circle at 72% 30%, rgba(255,255,255,.22) 0 8%, transparent 9%),
+                linear-gradient(145deg, #1e293b, #0f172a 55%, #312e81);
+    position: relative;
+    overflow: hidden;
+  }
+  .shot::after {
+    content: ""; position: absolute;
+    left: -8%; right: -8%; bottom: -34%; height: 72%;
+    background: linear-gradient(165deg, transparent 46%, rgba(139,92,246,.42) 47%);
+    transform: rotate(-5deg);
+  }
+  .shot.s2 { background: linear-gradient(135deg, #312e81, #0f172a 60%, #1e3a8a); }
+  .shot.s3 { background: linear-gradient(135deg, #4c1d95, #111827 60%, #7e22ce); }
+  .caption { margin-top: 8px; color: #71717a; font-size: 12px; }
+  .tag {
+    display: inline-block; margin-right: 6px;
+    border: 1px solid #e4e4e7; border-radius: 6px;
+    padding: 2px 6px; color: #52525b; font-size: 11px;
+  }
+
+  .drawer {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 390px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    box-shadow: -20px 0 50px rgba(0,0,0,.45);
+    transform: translateX(105%);
+    transition: .22s;
+    z-index: 5;
+    display: flex; flex-direction: column;
+  }
+  .drawer.show { transform: translateX(0); }
+  .drawer-head {
+    padding: 16px; border-bottom: 1px solid var(--border);
+  }
+  .drawer-head h3 { margin: 0 0 6px; font-size: 15px; }
+  .drawer-head p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+  .drawer-body { flex: 1; overflow: auto; padding: 14px; }
+  .import-item {
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--panel-2); padding: 10px; margin-bottom: 10px;
+  }
+  .import-item b { color: var(--accent-2); font-size: 12px; }
+  .import-item p { margin: 7px 0 0; color: #d4d4d8; font-size: 11px; line-height: 1.6; }
+  .drawer-foot { border-top: 1px solid var(--border); padding: 14px; display: flex; gap: 8px; }
+  .drawer-foot .btn { flex: 1; }
+
+  .review {
+    margin-top: 18px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .review-head {
+    padding: 15px 18px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .review-head h3 { margin: 0; font-size: 15px; }
+  .review-head span { color: var(--muted); font-size: 11px; }
+  .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); }
+  .review-card { background: var(--panel); padding: 16px; }
+  .review-card h4 { margin: 0 0 8px; color: var(--accent-2); font-size: 13px; }
+  .review-card p, .review-card li { margin: 0; color: #d4d4d8; font-size: 12px; line-height: 1.75; }
+  .review-card ol { margin: 0; padding-left: 18px; }
+  .verdict {
+    display: inline-block; margin-top: 10px;
+    padding: 4px 8px; border-radius: 6px;
+    background: rgba(34,197,94,.12); color: #86efac;
+    border: 1px solid rgba(34,197,94,.3); font-size: 11px;
+  }
+  .verdict.warn {
+    background: rgba(245,158,11,.12); color: #fcd34d;
+    border-color: rgba(245,158,11,.3);
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px;
+    transform: translate(-50%, 14px);
+    background: #18181b; border: 1px solid #3f3f46;
+    border-radius: 9px; padding: 9px 14px;
+    font-size: 12px; opacity: 0; pointer-events: none;
+    transition: .18s; z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 1000px) {
+    .review-grid { grid-template-columns: 1fr; }
+    .drawer { width: min(390px, 100%); }
+  }
+  @media print {
+    body { background: white; padding: 0; }
+    .page-head, .browser-bar, .toolbar, .drawer, .review, .toast { display: none !important; }
+    .browser { border: 0; box-shadow: none; }
+    .doc-wrap { background: white; padding: 0; max-height: none; overflow: visible; }
+    .paper { box-shadow: none; padding: 0; max-width: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>HTML 说明书 · 导出与导入编辑原型</h1>
+      <p>导出为单文件；导入时按表格行解析，回填到分屏工作台继续编辑。</p>
+    </div>
+    <div class="status-pills">
+      <span class="pill"><i class="dot"></i>导出成功</span>
+      <span class="pill">3 条图文 · 1 个 HTML 文件</span>
+      <span class="pill">图片已内嵌</span>
+    </div>
+  </header>
+
+  <div class="browser">
+    <div class="browser-bar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="address">C:/Users/demo/Documents/演示视频_图文说明.html</div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" id="backBtn">返回编辑</button>
+      <button class="btn primary" id="importBtn">导入编辑</button>
+      <span class="spacer"></span>
+      <button class="btn" id="printBtn">打印</button>
+      <button class="btn" id="downloadBtn">重新下载</button>
+    </div>
+
+    <div class="doc-wrap">
+      <article class="paper">
+        <h2>演示视频.mp4</h2>
+        <p class="meta">共 3 个关键帧 · 导出于 2026-12-15 02:41</p>
+        <table>
+          <thead>
+            <tr><th>关键帧截图</th><th>备注说明</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="shot"></div>
+                <div class="caption"><span class="tag">KF-01</span>关键帧 1 · 0:12</div>
+              </td>
+              <td>开场画面：主角进入会议室，镜头从窗外缓慢推向室内。</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="shot s2"></div>
+                <div class="caption"><span class="tag">KF-02</span>关键帧 2 · 0:45</div>
+              </td>
+              <td>演示关键操作步骤：在设置面板中开启“自动同步”。</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="shot s3"></div>
+                <div class="caption"><span class="tag">KF-03</span>关键帧 3 · 1:28</div>
+              </td>
+              <td>结果确认：状态变为“已完成”，右侧出现成功提示。</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </div>
+
+    <aside class="drawer" id="drawer">
+      <div class="drawer-head">
+        <h3>导入编辑</h3>
+        <p>从当前 HTML 说明书中识别 3 条图文项。导入后回到分屏工作台，按原顺序生成截图卡片与备注框。</p>
+      </div>
+      <div class="drawer-body">
+        <div class="import-item"><b>KF-01 · 0:12</b><p>截图 1 + 备注 1 · 对应关系完整</p></div>
+        <div class="import-item"><b>KF-02 · 0:45</b><p>截图 2 + 备注 2 · 对应关系完整</p></div>
+        <div class="import-item"><b>KF-03 · 1:28</b><p>截图 3 + 备注 3 · 对应关系完整</p></div>
+      </div>
+      <div class="drawer-foot">
+        <button class="btn" id="cancelImport">取消</button>
+        <button class="btn primary" id="confirmImport">确认导入</button>
+      </div>
+    </aside>
+  </div>
+
+  <section class="review">
+    <div class="review-head">
+      <h3>导入编辑方案评估</h3>
+      <span>结论：正式功能优先 JSON/CSV；HTML 导入作为闭环补充</span>
+    </div>
+    <div class="review-grid">
+      <article class="review-card">
+        <h4>方案 A：导入 JSON / CSV</h4>
+        <ol>
+          <li>字段固定：时间、备注、截图路径</li>
+          <li>解析稳定，不依赖 HTML 结构</li>
+          <li>适合批量维护与版本管理</li>
+        </ol>
+        <span class="verdict">推荐：正式功能首选</span>
+      </article>
+      <article class="review-card">
+        <h4>方案 B：导入已导出 HTML</h4>
+        <ol>
+          <li>读取表格行，提取时间与备注</li>
+          <li>还原内嵌图片为卡片截图</li>
+          <li>适合把导出的说明书再编辑</li>
+        </ol>
+        <span class="verdict">可做：与导出形成闭环</span>
+      </article>
+      <article class="review-card">
+        <h4>暂不建议：只导入截图目录</h4>
+        <ol>
+          <li>文件名不携带备注</li>
+          <li>缺少时间轴映射</li>
+          <li>容易错位，需要额外索引文件</li>
+        </ol>
+        <span class="verdict warn">不推荐：对应关系不可靠</span>
+      </article>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const drawer = document.getElementById("drawer");
+  const toast = document.getElementById("toast");
+  let toastTimer = null;
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+
+  document.getElementById("importBtn").addEventListener("click", () => drawer.classList.add("show"));
+  document.getElementById("cancelImport").addEventListener("click", () => drawer.classList.remove("show"));
+  document.getElementById("confirmImport").addEventListener("click", () => {
+    drawer.classList.remove("show");
+    showToast("已导入 3 条，返回工作台继续编辑");
+  });
+  document.getElementById("backBtn").addEventListener("click", () => showToast("返回分屏工作台"));
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+  document.getElementById("downloadBtn").addEventListener("click", () => showToast("HTML 文件已重新下载"));
+</script>
+
+</body>
+</html>

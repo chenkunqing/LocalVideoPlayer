@@ -190,14 +190,24 @@ class ControlsOverlay(QWidget):
         self._top_fade = QPropertyAnimation(self._top_opacity, b"opacity")
         self._top_fade.setDuration(300)
         self._top_fade.setEasingCurve(QEasingCurve.Type.InOutQuad)
-        top_layout = QVBoxLayout(self._top_bar)
+        top_layout = QHBoxLayout(self._top_bar)
         top_layout.setContentsMargins(24, 12, 24, 0)
+        top_text = QVBoxLayout()
+        top_text.setSpacing(4)
         self._title_label = QLabel("KK Player")
         self._title_label.setStyleSheet("color: #fafafa; font-size: 18px; font-weight: bold; background: transparent;")
         self._meta_label = QLabel("拖拽视频文件到此处开始播放")
         self._meta_label.setStyleSheet("color: #71717a; font-size: 12px; background: transparent;")
-        top_layout.addWidget(self._title_label)
-        top_layout.addWidget(self._meta_label)
+        top_text.addWidget(self._title_label)
+        top_text.addWidget(self._meta_label)
+        top_layout.addLayout(top_text)
+        top_layout.addStretch()
+        # 设置按钮（右上角）
+        self._settings_btn = QPushButton("设置")
+        self._settings_btn.setToolTip("快捷键 / 主题 / 检查更新")
+        self._settings_btn.setFixedSize(56, 28)
+        self._settings_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        top_layout.addWidget(self._settings_btn, alignment=Qt.AlignmentFlag.AlignTop)
         layout.addWidget(self._top_bar)
 
         # 中间透明区域（点击播放/暂停）
@@ -262,6 +272,13 @@ class ControlsOverlay(QWidget):
         self._add_kf_btn.setToolTip(f"添加关键帧 ({SHORTCUTS['keyframe_add']})")
         btn_row.addWidget(self._add_kf_btn)
 
+        # 图文模式按钮
+        self._graphic_btn = QPushButton("图文模式")
+        self._graphic_btn.setToolTip("将所有关键帧转为截图并导出 HTML 说明书")
+        self._graphic_btn.setFixedSize(72, 32)
+        self._graphic_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_row.addWidget(self._graphic_btn)
+
         # 倍速按钮
         self._speed_btn = QPushButton("1.0x")
         self._speed_btn.setToolTip(f"播放倍速 ({SHORTCUTS['speed_down']}/{SHORTCUTS['speed_up']})")
@@ -287,6 +304,19 @@ class ControlsOverlay(QWidget):
 
     def _apply_theme(self) -> None:
         self._bottom_bar.setStyleSheet(f"background-color: {theme.color('panel')};")
+        # 顶部栏始终位于深色渐变上，设置按钮固定浅色样式
+        self._settings_btn.setStyleSheet("""
+            QPushButton {
+                background: rgba(255, 255, 255, 0.1);
+                border: none;
+                border-radius: 6px;
+                color: #fafafa;
+                font-size: 12px;
+            }
+            QPushButton:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
+        """)
         self._vol_slider.setStyleSheet(f"""
             QSlider::groove:horizontal {{
                 background: {theme.color("border")};
@@ -421,6 +451,10 @@ class ControlsOverlay(QWidget):
         return self._vol_btn
 
     @property
+    def graphic_mode_button(self):
+        return self._graphic_btn
+
+    @property
     def speed_menu(self):
         return self._speed_menu
 
@@ -431,6 +465,10 @@ class ControlsOverlay(QWidget):
     @property
     def fullscreen_button(self):
         return self._fs_btn
+
+    @property
+    def settings_button(self):
+        return self._settings_btn
 
     # endregion
 

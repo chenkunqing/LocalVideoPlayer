@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图文模式 · 分屏工作台原型</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #131316;
+    --panel-2: #1a1a1f;
+    --panel-3: #222228;
+    --border: #2e2e35;
+    --text: #fafafa;
+    --muted: #8b8b95;
+    --accent: #8b5cf6;
+    --accent-2: #c4b5fd;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% -10%, rgba(139,92,246,.22), transparent 32%),
+      radial-gradient(circle at 90% 10%, rgba(59,130,246,.10), transparent 30%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    padding: 22px;
+  }
+
+  button, textarea, input { font: inherit; }
+  button { color: inherit; }
+
+  .page {
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 16px;
+  }
+
+  .brand h1 {
+    margin: 0 0 5px;
+    font-size: 22px;
+    letter-spacing: .01em;
+  }
+  .brand p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .top-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    background: var(--panel);
+    color: #d4d4d8;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .pill b { color: var(--accent-2); }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px rgba(34,197,94,.5);
+  }
+  .dot.amber { background: var(--amber); box-shadow: 0 0 10px rgba(245,158,11,.5); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) 58px minmax(0, .92fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-width: 0;
+    box-shadow: 0 18px 50px rgba(0,0,0,.28);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-head {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(180deg, rgba(255,255,255,.025), transparent);
+  }
+  .panel-head h2 {
+    margin: 0;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: rgba(139,92,246,.16);
+    border: 1px solid rgba(139,92,246,.45);
+    color: var(--accent-2);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .panel-head .hint {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-actions .action-btn {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 11px;
+  }
+
+  .link-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+  }
+  .link-rail::before,
+  .link-rail::after {
+    content: "";
+    flex: 1;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, rgba(139,92,246,.5), transparent);
+  }
+  .link-badge {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    border: 1px solid rgba(139,92,246,.45);
+    background: rgba(139,92,246,.12);
+    color: var(--accent-2);
+    border-radius: 99px;
+    padding: 12px 7px;
+    font-size: 11px;
+    letter-spacing: .08em;
+  }
+
+  .video-wrap {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    margin: 16px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #3a3a42;
+    background: #050505;
+  }
+
+  .preview-scene {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 72% 30%, rgba(255,255,255,.20) 0 8%, transparent 9%),
+      linear-gradient(155deg, #1e293b 0%, #0f172a 50%, #312e81 100%);
+  }
+  .preview-scene::before {
+    content: "";
+    position: absolute;
+    left: -8%; right: -8%; bottom: -34%;
+    height: 72%;
+    background: linear-gradient(165deg, transparent 46%, rgba(139,92,246,.42) 47%);
+    transform: rotate(-5deg);
+  }
+  .preview-scene.scene-2 {
+    background:
+      radial-gradient(circle at 20% 25%, rgba(255,255,255,.18) 0 7%, transparent 8%),
+      linear-gradient(135deg, #312e81, #0f172a 60%, #1e3a8a);
+  }
+  .preview-scene.scene-3 {
+    background:
+      radial-gradient(circle at 65% 35%, rgba(255,255,255,.22) 0 9%, transparent 10%),
+      linear-gradient(135deg, #4c1d95, #111827 60%, #7e22ce);
+  }
+  .preview-scene.scene-4 {
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255,255,255,.2) 0 8%, transparent 9%),
+      linear-gradient(135deg, #064e3b, #0f172a 60%, #1e40af);
+  }
+
+  .video-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.3), transparent 40%, rgba(0,0,0,.68));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+  }
+  .video-name {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    font-size: 12px;
+  }
+  .video-name span {
+    background: rgba(0,0,0,.62);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 7px;
+    padding: 5px 9px;
+  }
+  .video-center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .play-orb {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(9,9,11,.68);
+    border: 1px solid rgba(255,255,255,.22);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    backdrop-filter: blur(6px);
+  }
+  .video-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+  .timecode {
+    background: rgba(0,0,0,.65);
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .controls {
+    padding: 0 16px 14px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .icon-btn, .action-btn {
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    cursor: pointer;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .icon-btn { width: 38px; padding: 0; display: grid; place-items: center; }
+  .icon-btn:hover, .action-btn:hover { background: var(--panel-3); }
+  .action-btn.primary {
+    border-color: rgba(139,92,246,.7);
+    background: rgba(139,92,246,.18);
+    color: #ddd6fe;
+  }
+  .action-btn.danger:hover { border-color: rgba(239,68,68,.5); color: #fca5a5; }
+  .spacer { flex: 1; }
+  .time-now {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .timeline {
+    padding: 0 16px 8px;
+  }
+  .timeline-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .track-wrap {
+    position: relative;
+    padding: 20px 0 12px;
+  }
+  .track {
+    position: relative;
+    height: 8px;
+    border-radius: 99px;
+    background: #3f3f46;
+    cursor: pointer;
+  }
+  .track-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border-radius: inherit;
+  }
+  .playhead {
+    position: absolute;
+    top: 50%;
+    width: 2px;
+    height: 24px;
+    background: white;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 12px rgba(255,255,255,.55);
+    pointer-events: none;
+  }
+  .playhead::before {
+    content: "";
+    position: absolute;
+    top: -5px; left: 50%;
+    width: 9px; height: 9px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: white;
+  }
+  .marker {
+    position: absolute;
+    top: -7px;
+    width: 17px;
+    height: 22px;
+    transform: translateX(-50%);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .marker::before {
+    content: "";
+    position: absolute;
+    left: 1px; top: 1px;
+    width: 15px; height: 15px;
+    transform: rotate(45deg);
+    border-radius: 3px;
+    background: #71717a;
+    border: 2px solid var(--panel);
+  }
+  .marker span {
+    position: absolute;
+    left: 50%; top: -20px;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: var(--muted);
+    font-family: Consolas, monospace;
+  }
+  .marker:hover::before { background: var(--accent-2); }
+  .marker.selected::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(139,92,246,.22), 0 0 14px rgba(139,92,246,.7);
+  }
+  .marker.selected span { color: var(--accent-2); font-weight: 700; }
+  .ticks {
+    display: flex;
+    justify-content: space-between;
+    color: #52525b;
+    font-size: 10px;
+    font-family: Consolas, monospace;
+  }
+
+  .kf-list-wrap {
+    margin: 6px 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--panel-2);
+  }
+  .kf-head, .kf-row {
+    display: grid;
+    grid-template-columns: 78px 70px 1fr 84px;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .kf-head {
+    color: var(--muted);
+    background: rgba(255,255,255,.025);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .kf-row {
+    border-bottom: 1px solid rgba(255,255,255,.045);
+    cursor: pointer;
+  }
+  .kf-row:last-child { border-bottom: 0; }
+  .kf-row:hover { background: rgba(139,92,246,.07); }
+  .kf-row.selected {
+    background: rgba(139,92,246,.14);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .kf-id {
+    color: var(--accent-2);
+    font-weight: 700;
+    font-family: Consolas, monospace;
+  }
+  .kf-time { font-family: Consolas, monospace; color: #d4d4d8; }
+  .kf-state {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .state-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.03);
+    color: var(--muted);
+  }
+  .state-tag.ok { color: #86efac; border-color: rgba(34,197,94,.35); }
+  .state-tag.warn { color: #fcd34d; border-color: rgba(245,158,11,.35); }
+  .state-tag::before {
+    content: "";
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .kf-open { color: var(--muted); text-align: right; }
+
+  .relation-bar {
+    margin: 0 16px 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px dashed rgba(139,92,246,.45);
+    background: rgba(139,92,246,.07);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .relation-node {
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 5px 8px;
+    color: #ddd6fe;
+    font-family: Consolas, monospace;
+  }
+  .arrow { color: var(--accent-2); }
+
+  .content-body {
+    padding: 16px;
+    overflow: hidden;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .selected-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(139,92,246,.4);
+    border-radius: 10px;
+    background: rgba(139,92,246,.09);
+    margin-bottom: 14px;
+  }
+  .selected-strip strong { color: var(--accent-2); font-family: Consolas, monospace; }
+  .selected-strip span { color: var(--muted); font-size: 11px; }
+
+  .pair-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pair-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel-2);
+    overflow: hidden;
+    flex: 0 0 auto;
+    scroll-margin: 12px;
+  }
+  .pair-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(139,92,246,.18);
+  }
+  .pair-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,.025);
+  }
+  .pair-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .pair-title b { color: var(--accent-2); font-family: Consolas, monospace; }
+  .pair-title span { color: var(--muted); font-family: Consolas, monospace; }
+  .pair-chain {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .pair-chain i {
+    font-style: normal;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 6px;
+    color: #ddd6fe;
+    background: var(--panel);
+  }
+  .pair-body {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  .pair-shot {
+    position: relative;
+    align-self: start;
+    aspect-ratio: 16 / 9;
+    border-radius: 9px;
+    border: 1px solid #3f3f46;
+    overflow: hidden;
+    cursor: pointer;
+    background:
+      radial-gradient(circle at 72% 30%, rgba(255,255,255,.2) 0 8%, transparent 9%),
+      linear-gradient(155deg, #1e293b, #0f172a 55%, #312e81);
+  }
+  .pair-shot::after {
+    content: "";
+    position: absolute;
+    left: -8%; right: -8%; bottom: -34%;
+    height: 72%;
+    background: linear-gradient(165deg, transparent 46%, rgba(139,92,246,.42) 47%);
+    transform: rotate(-5deg);
+  }
+  .pair-shot.scene-2 { background: linear-gradient(135deg, #312e81, #0f172a 60%, #1e3a8a); }
+  .pair-shot.scene-3 { background: linear-gradient(135deg, #4c1d95, #111827 60%, #7e22ce); }
+  .pair-shot.scene-4 { background: linear-gradient(135deg, #064e3b, #0f172a 60%, #1e40af); }
+  .pair-shot-label {
+    position: absolute;
+    z-index: 2;
+    left: 8px; top: 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(0,0,0,.66);
+    padding: 4px 7px;
+    font-family: Consolas, monospace;
+    font-size: 10px;
+  }
+  .edit-shot-btn {
+    position: absolute;
+    z-index: 3;
+    right: 7px; bottom: 7px;
+    height: 25px; padding: 0 9px;
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 6px;
+    background: rgba(9,9,11,.84);
+    color: white;
+    font-size: 10px;
+  }
+  .edit-shot-btn:hover { border-color: #c4b5fd; background: rgba(139,92,246,.5); }
+  .pair-note {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pair-note textarea {
+    min-height: 108px;
+    flex: 1;
+    font-size: 12px;
+  }
+  .pair-foot {
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .pair-foot .save-state { font-size: 10px; }
+  .pair-foot .action-btn { height: 28px; padding: 0 10px; font-size: 11px; }
+
+  .shot-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel-2);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .shot-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .shot-card-head span:last-child { color: #86efac; font-size: 11px; }
+  .shot-big {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background:
+      radial-gradient(circle at 72% 30%, rgba(255,255,255,.22) 0 8%, transparent 9%),
+      linear-gradient(155deg, #1e293b 0%, #0f172a 50%, #312e81 100%);
+  }
+  .shot-big::before {
+    content: "";
+    position: absolute;
+    left: -8%; right: -8%; bottom: -34%;
+    height: 72%;
+    background: linear-gradient(165deg, transparent 46%, rgba(139,92,246,.42) 47%);
+    transform: rotate(-5deg);
+  }
+  .shot-big.scene-2 {
+    background:
+      radial-gradient(circle at 20% 25%, rgba(255,255,255,.18) 0 7%, transparent 8%),
+      linear-gradient(135deg, #312e81, #0f172a 60%, #1e3a8a);
+  }
+  .shot-big.scene-3 {
+    background:
+      radial-gradient(circle at 65% 35%, rgba(255,255,255,.22) 0 9%, transparent 10%),
+      linear-gradient(135deg, #4c1d95, #111827 60%, #7e22ce);
+  }
+  .shot-big.scene-4 {
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255,255,255,.2) 0 8%, transparent 9%),
+      linear-gradient(135deg, #064e3b, #0f172a 60%, #1e40af);
+  }
+  .shot-label {
+    position: absolute;
+    left: 12px; top: 12px;
+    z-index: 2;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(0,0,0,.66);
+    padding: 5px 8px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+  }
+  .shot-foot {
+    padding: 9px 12px;
+    color: var(--muted);
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .note-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel-2);
+    padding: 12px;
+  }
+  .note-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 9px;
+    font-size: 12px;
+  }
+  .save-state {
+    font-size: 11px;
+    color: #86efac;
+  }
+  .save-state.dirty { color: #fcd34d; }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: rgba(9,9,11,.6);
+    color: var(--text);
+    padding: 11px 12px;
+    line-height: 1.7;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: #52525b; }
+  .note-foot {
+    margin-top: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .char-count { color: var(--muted); font-size: 11px; font-family: Consolas, monospace; }
+
+  .empty-state {
+    min-height: 320px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+
+  .design-notes {
+    margin-top: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .design-head {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .design-head h2 { margin: 0; font-size: 16px; }
+  .design-head span { color: var(--muted); font-size: 11px; }
+  .design-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--border);
+  }
+  .note-card-static {
+    background: var(--panel);
+    padding: 18px;
+  }
+  .note-card-static h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--accent-2);
+  }
+  .note-card-static p, .note-card-static li {
+    color: #d4d4d8;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  .note-card-static p { margin: 0 0 10px; }
+  .note-card-static ol { margin: 0; padding-left: 18px; }
+  .flow-chip {
+    display: inline-block;
+    margin: 3px 5px 3px 0;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--panel-2);
+    font-size: 11px;
+    color: #ddd6fe;
+  }
+
+  .element-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  .element-table th, .element-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+    text-align: left;
+    font-size: 11px;
+    vertical-align: top;
+  }
+  .element-table th { color: var(--muted); font-weight: 500; }
+  .element-table tr:last-child td { border-bottom: 0; }
+
+  .toast {
+    position: fixed;
+    left: 50%; bottom: 24px;
+    transform: translate(-50%, 14px);
+    background: #18181b;
+    border: 1px solid #3f3f46;
+    border-radius: 9px;
+    padding: 9px 14px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: .18s;
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 1120px) {
+    .workspace { grid-template-columns: 1fr; }
+    .link-rail { display: none; }
+    .design-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    body { padding: 12px; }
+    .topbar { align-items: flex-start; flex-direction: column; }
+    .top-status { justify-content: flex-start; }
+    .kf-head, .kf-row { grid-template-columns: 64px 56px 1fr; }
+    .kf-head span:last-child, .kf-open { display: none; }
+    .pair-body { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <h1>图文模式 · 分屏工作台</h1>
+      <p>左栏选关键帧，右栏同步显示截图与备注；备注编辑后手动保存。进入本模式后播放窗口已暂停并隐藏，快捷键与播放模式完全一致。</p>
+    </div>
+    <div class="top-status">
+      <span class="pill"><i class="dot"></i>截图 <b id="shotCount">3/3</b> 已生成</span>
+      <span class="pill">当前联动 <b id="topSelected">KF-02</b></span>
+      <span class="pill"><i class="dot" id="saveDot"></i><span id="topSave">备注已保存</span></span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel">
+      <div class="panel-head">
+        <h2><span class="step-num">1</span>视频播放与关键帧编辑</h2>
+        <span class="hint">预览 → 定位 → 添加 / 删除 / 选择</span>
+      </div>
+
+      <div class="video-wrap">
+        <div class="preview-scene scene-2" id="videoScene"></div>
+        <div class="video-overlay">
+          <div class="video-name">
+            <span>演示视频.mp4</span>
+            <span>1920 × 1080 · 25 fps</span>
+          </div>
+          <div class="video-center"><div class="play-orb" id="playOrb">▶</div></div>
+          <div class="video-bottom">
+            <span class="timecode" id="videoTime">00:32 / 02:10</span>
+            <span class="timecode">预览画面</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="btn-row">
+          <button class="icon-btn" id="playBtn" title="播放/暂停">▶</button>
+          <button class="icon-btn" id="prevBtn" title="上一关键帧">‹</button>
+          <button class="icon-btn" id="nextBtn" title="下一关键帧">›</button>
+          <span class="time-now" id="currentTime">当前时间 00:32</span>
+          <span class="spacer"></span>
+          <button class="action-btn primary" id="addBtn">＋ 添加关键帧 (K)</button>
+          <button class="action-btn danger" id="deleteBtn">删除所选 (Shift+K)</button>
+        </div>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-head"><span>时间轴</span><span>点击三角标记切换关键帧</span></div>
+        <div class="track-wrap">
+          <div class="track" id="track">
+            <div class="track-fill" id="trackFill"></div>
+            <div class="playhead" id="playhead"></div>
+          </div>
+        </div>
+        <div class="ticks"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:10</span></div>
+      </div>
+
+      <div class="kf-list-wrap">
+        <div class="kf-head">
+          <span>关键帧</span><span>时间</span><span>对应状态</span><span>操作</span>
+        </div>
+        <div id="kfRows"></div>
+      </div>
+
+      <div class="relation-bar">
+        <span>联动关系</span>
+        <span class="relation-node" id="relTime">00:12</span>
+        <span class="arrow">→</span>
+        <span class="relation-node" id="relShot">截图 01</span>
+        <span class="arrow">→</span>
+        <span class="relation-node" id="relNote">备注 01</span>
+      </div>
+    </section>
+
+    <aside class="link-rail" aria-hidden="true">
+      <div class="link-badge" id="railText">KF-02 → 内容区</div>
+    </aside>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2><span class="step-num">2</span>关键帧内容区</h2>
+        <div class="panel-actions">
+          <span class="hint">每行截图 + 备注一一对应</span>
+          <button class="action-btn primary" id="exportBtn">导出 HTML</button>
+        </div>
+      </div>
+
+      <div class="content-body">
+        <div class="selected-strip">
+          <div>当前选中 <strong id="selectedId">KF-02</strong></div>
+          <span id="selectedMeta">00:45 · 截图与备注同步</span>
+        </div>
+
+        <div class="pair-list" id="contentArea"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="design-notes">
+    <div class="design-head">
+      <h2>设计说明</h2>
+      <span>原型中的播放、添加、选择、编辑、保存均可点击体验</span>
+    </div>
+    <div class="design-grid">
+      <article class="note-card-static">
+        <h3>整体布局</h3>
+        <p>外层用两栏网格拆分工作流。左栏负责“找时间点”，右栏按关键帧逐行展示卡片：每行左侧是截图，右侧是同一关键帧的备注。中间联动条固定显示当前关键帧编号。</p>
+        <p>
+          <span class="flow-chip">左栏 52%</span>
+          <span class="flow-chip">行卡片</span>
+          <span class="flow-chip">截图 + 备注</span>
+        </p>
+        <p>每张卡共享同一个关键帧 ID 和时间戳。时间轴高亮、卡片高亮、截图标签、备注编辑框都读取同一条数据。</p>
+      </article>
+
+      <article class="note-card-static">
+        <h3>交互流程</h3>
+        <ol>
+          <li>在左侧预览视频，拖动播放头定位。</li>
+          <li>点击“添加关键帧”，生成对应编号。</li>
+          <li>右侧按关键帧逐行生成卡片：左截图、右备注，共享同一编号与时间。</li>
+          <li>点击左侧时间轴关键帧，只高亮并滚动定位到对应卡片。</li>
+          <li>编辑任意备注，只更新该关键帧；状态变为“未保存”，点击保存后恢复“已保存”。</li>
+          <li>删除关键帧时，对应整行卡片一起移除。</li>
+          <li>点击右侧标题栏“导出 HTML”，生成最终说明书。</li>
+        </ol>
+      </article>
+
+      <article class="note-card-static">
+        <h3>区域元素说明</h3>
+        <table class="element-table">
+          <thead><tr><th>区域</th><th>元素</th><th>作用 / 状态</th></tr></thead>
+          <tbody>
+            <tr><td>左栏</td><td>视频预览</td><td>确认画面内容</td></tr>
+            <tr><td>左栏</td><td>时间轴三角</td><td>紫色 = 当前选中</td></tr>
+            <tr><td>左栏</td><td>关键帧列表</td><td>显示截图/备注状态</td></tr>
+            <tr><td>右栏</td><td>整行卡片</td><td>一行 = 一个关键帧，截图与备注强绑定</td></tr>
+            <tr><td>右栏</td><td>对应链路</td><td>KF 编号 → 截图 → 备注，三项同号同时间</td></tr>
+            <tr><td>右栏</td><td>保存状态</td><td>黄色 = 未保存，绿色 = 已保存</td></tr>
+            <tr><td>右栏</td><td>导出 HTML</td><td>标题栏右上按钮，生成单文件说明书</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const TOTAL = 130;
+  const frames = [
+    { id: "KF-01", time: 12, scene: "scene-1", note: "开场画面：主角进入会议室，镜头从窗外缓慢推向室内。", draft: null, saved: true, shot: true },
+    { id: "KF-02", time: 45, scene: "scene-2", note: "演示关键操作步骤：在设置面板中开启“自动同步”。", draft: null, saved: true, shot: true },
+    { id: "KF-03", time: 88, scene: "scene-3", note: "结果确认：状态变为“已完成”，右侧出现成功提示。", draft: null, saved: true, shot: true }
+  ];
+
+  let current = 32;
+  let selected = frames[1].id;
+  let playing = false;
+  let timer = null;
+  let toastTimer = null;
+
+  const $ = id => document.getElementById(id);
+  const track = $("track");
+  const kfRows = $("kfRows");
+
+  function fmt(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function getSelected() {
+    return frames.find(f => f.id === selected) || null;
+  }
+
+  function showToast(text) {
+    const toast = $("toast");
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1600);
+  }
+
+  function renderPlayhead() {
+    const pct = current / TOTAL * 100;
+    $("trackFill").style.width = pct + "%";
+    $("playhead").style.left = pct + "%";
+    $("videoTime").textContent = `${fmt(current)} / ${fmt(TOTAL)}`;
+    $("currentTime").textContent = `当前时间 ${fmt(current)}`;
+  }
+
+  function renderMarkers() {
+    track.querySelectorAll(".marker").forEach(el => el.remove());
+    frames.forEach(frame => {
+      const btn = document.createElement("button");
+      btn.className = "marker" + (frame.id === selected ? " selected" : "");
+      btn.style.left = frame.time / TOTAL * 100 + "%";
+      btn.title = `${frame.id} · ${fmt(frame.time)}`;
+      btn.innerHTML = `<span>${frame.id.replace("KF-", "")}</span>`;
+      btn.addEventListener("click", event => {
+        event.stopPropagation();
+        selectFrame(frame.id);
+        current = frame.time;
+        renderPlayhead();
+      });
+      track.appendChild(btn);
+    });
+  }
+
+  function renderRows() {
+    kfRows.innerHTML = frames.map(frame => {
+      const selectedClass = frame.id === selected ? " selected" : "";
+      const noteState = isDirty(frame) ? "备注待保存" : "备注已保存";
+      const noteClass = isDirty(frame) ? "warn" : "ok";
+      return `
+        <div class="kf-row${selectedClass}" data-id="${frame.id}">
+          <span class="kf-id">${frame.id}</span>
+          <span class="kf-time">${fmt(frame.time)}</span>
+          <span class="kf-state">
+            <span class="state-tag ok">截图已生成</span>
+            <span class="state-tag ${noteClass}">${noteState}</span>
+          </span>
+          <span class="kf-open">${frame.id === selected ? "当前选中" : "点击切换"}</span>
+        </div>`;
+    }).join("") || `<div style="padding:24px;text-align:center;color:var(--muted);font-size:12px">暂无关键帧，点击“添加关键帧”开始</div>`;
+
+    kfRows.querySelectorAll(".kf-row").forEach(row => {
+      row.addEventListener("click", () => {
+        selectFrame(row.dataset.id);
+        const frame = getSelected();
+        if (frame) current = frame.time;
+        renderPlayhead();
+      });
+    });
+  }
+
+  function escapeHtml(value) {
+    return value.replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function isDirty(frame) {
+    return frame.draft !== null && frame.draft !== frame.note;
+  }
+
+  function renderRight() {
+    const frame = getSelected();
+    $("shotCount").textContent = `${frames.filter(f => f.shot).length}/${frames.length}`;
+
+    if (!frame) {
+      $("contentArea").className = "";
+      $("contentArea").innerHTML = `<div class="empty-state">暂无关键帧。<br>请先在左侧添加关键帧。</div>`;
+      $("selectedId").textContent = "—";
+      $("selectedMeta").textContent = "未选择关键帧";
+      $("topSelected").textContent = "—";
+      $("railText").textContent = "等待选择";
+      $("relTime").textContent = "—";
+      $("relShot").textContent = "截图 —";
+      $("relNote").textContent = "备注 —";
+      $("topSave").textContent = "无备注";
+      $("saveDot").classList.add("amber");
+      return;
+    }
+
+    $("contentArea").className = "pair-list";
+    $("contentArea").innerHTML = frames.map(f => {
+      const text = f.draft !== null ? f.draft : f.note;
+      const dirty = isDirty(f);
+      const number = f.id.replace("KF-", "");
+      return `
+        <article class="pair-card${f.id === selected ? " selected" : ""}" data-id="${f.id}">
+          <div class="pair-head">
+            <div class="pair-title">
+              <b>${f.id}</b>
+              <span>${fmt(f.time)}</span>
+              <span class="state-tag ok">截图已生成</span>
+              <span class="state-tag ${dirty ? "warn" : "ok"}" data-head-state="${f.id}">${dirty ? "备注未保存" : "备注已保存"}</span>
+            </div>
+            <div class="pair-chain">
+              <i>${f.id}</i><span>→</span><i>截图 ${number}</i><span>→</span><i>备注 ${number}</i>
+            </div>
+          </div>
+          <div class="pair-body">
+            <div class="pair-shot ${f.scene}" data-id="${f.id}">
+              <span class="pair-shot-label">截图 ${number} · ${fmt(f.time)}</span>
+              <button class="edit-shot-btn" data-id="${f.id}">编辑截图</button>
+            </div>
+            <div class="pair-note">
+              <textarea data-id="${f.id}" placeholder="输入该关键帧的备注说明…">${escapeHtml(text)}</textarea>
+              <div class="pair-foot">
+                <span class="save-state${dirty ? " dirty" : ""}" data-state="${f.id}">${dirty ? "备注未保存" : "备注已保存"}</span>
+                <span class="char-count" data-count="${f.id}">${text.length} 字</span>
+                <button class="action-btn primary save-note" data-id="${f.id}">保存备注</button>
+              </div>
+            </div>
+          </div>
+        </article>`;
+    }).join("");
+
+    const number = frame.id.replace("KF-", "");
+    $("selectedId").textContent = frame.id;
+    $("selectedMeta").textContent = `${fmt(frame.time)} · 截图与备注同步`;
+    $("topSelected").textContent = frame.id;
+    $("railText").textContent = `${frame.id} → 内容区`;
+    $("relTime").textContent = fmt(frame.time);
+    $("relShot").textContent = `截图 ${number}`;
+    $("relNote").textContent = `备注 ${number}`;
+    updateSaveState();
+  }
+
+  function updateSaveState() {
+    const anyDirty = frames.some(isDirty);
+    $("topSave").textContent = anyDirty ? "存在未保存备注" : "备注全部已保存";
+    $("saveDot").classList.toggle("amber", anyDirty);
+
+    document.querySelectorAll(".pair-card").forEach(card => {
+      const frame = frames.find(f => f.id === card.dataset.id);
+      if (!frame) return;
+      const text = frame.draft !== null ? frame.draft : frame.note;
+      const dirty = isDirty(frame);
+      const label = dirty ? "备注未保存" : "备注已保存";
+      const headState = card.querySelector("[data-head-state]");
+      headState.textContent = label;
+      headState.className = `state-tag ${dirty ? "warn" : "ok"}`;
+      const state = card.querySelector("[data-state]");
+      state.textContent = label;
+      state.classList.toggle("dirty", dirty);
+      card.querySelector("[data-count]").textContent = `${text.length} 字`;
+    });
+  }
+
+  function bindContentEvents() {
+    const area = $("contentArea");
+
+    area.addEventListener("input", event => {
+      if (!event.target.matches("textarea[data-id]")) return;
+      const frame = frames.find(f => f.id === event.target.dataset.id);
+      if (!frame) return;
+      frame.draft = event.target.value;
+      updateSaveState();
+      renderRows();
+    });
+
+    area.addEventListener("click", event => {
+      const saveBtn = event.target.closest(".save-note");
+      if (saveBtn) {
+        const frame = frames.find(f => f.id === saveBtn.dataset.id);
+        if (!frame) return;
+        const textarea = saveBtn.closest(".pair-card").querySelector("textarea");
+        frame.note = textarea.value;
+        frame.draft = null;
+        frame.saved = true;
+        updateSaveState();
+        renderRows();
+        showToast(`${frame.id} 备注已保存`);
+        return;
+      }
+
+      const editBtn = event.target.closest(".edit-shot-btn");
+      if (editBtn) {
+        event.stopPropagation();
+        showToast(`进入 ${editBtn.dataset.id} 截图编辑`);
+        return;
+      }
+
+      if (event.target.closest("textarea")) return;
+      const card = event.target.closest(".pair-card");
+      if (card) {
+        selectFrame(card.dataset.id);
+      }
+    });
+  }
+
+  function selectFrame(id) {
+    selected = id;
+    const frame = getSelected();
+    if (frame) {
+      current = frame.time;
+      $("videoScene").className = "preview-scene " + frame.scene;
+    }
+    renderMarkers();
+    renderRows();
+    renderRight();
+    renderPlayhead();
+
+    requestAnimationFrame(() => {
+      const card = document.querySelector(`.pair-card[data-id="${id}"]`);
+      if (card) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
+
+  function renumber() {
+    frames.sort((a, b) => a.time - b.time);
+    frames.forEach((frame, index) => {
+      frame.id = `KF-${String(index + 1).padStart(2, "0")}`;
+    });
+  }
+
+  function addFrame() {
+    const existing = frames.find(f => Math.abs(f.time - current) < 3);
+    if (existing) {
+      selectFrame(existing.id);
+      showToast("该时间点附近已有关键帧，已切换到它");
+      return;
+    }
+    const scenes = ["scene-1", "scene-2", "scene-3", "scene-4"];
+    frames.push({
+      id: "KF-99",
+      time: Math.round(current),
+      scene: scenes[frames.length % scenes.length],
+      note: "",
+      draft: null,
+      saved: false,
+      shot: true
+    });
+    renumber();
+    const added = frames.find(f => f.time === Math.round(current));
+    selectFrame(added.id);
+    showToast(`${added.id} 已添加，截图已自动生成`);
+  }
+
+  function deleteFrame() {
+    const frame = getSelected();
+    if (!frame) return;
+    frames.splice(frames.indexOf(frame), 1);
+    renumber();
+    selected = frames.length ? frames[Math.min(frames.length - 1, 1)].id : null;
+    const next = getSelected();
+    if (next) current = next.time;
+    $("videoScene").className = "preview-scene " + (next ? next.scene : "scene-2");
+    renderMarkers();
+    renderRows();
+    renderRight();
+    if (next) selectFrame(next.id);
+    showToast("关键帧、截图与备注已同步删除");
+  }
+
+  function step(dir) {
+    if (!frames.length) return;
+    const selectedIndex = frames.findIndex(f => f.id === selected);
+    const nextIndex = Math.max(0, Math.min(frames.length - 1, selectedIndex + dir));
+    selectFrame(frames[nextIndex].id);
+  }
+
+  function togglePlay() {
+    playing = !playing;
+    $("playBtn").textContent = playing ? "Ⅱ" : "▶";
+    $("playOrb").textContent = playing ? "Ⅱ" : "▶";
+    clearInterval(timer);
+    if (playing) {
+      timer = setInterval(() => {
+        current = current >= TOTAL ? 0 : current + 1;
+        renderPlayhead();
+      }, 500);
+    }
+  }
+
+  function exportHtml() {
+    const rows = frames.map(f => {
+      const text = f.draft !== null ? f.draft : f.note;
+      const number = f.id.replace("KF-", "");
+      return `
+        <tr>
+          <td>
+            <div class="shot ${f.scene}"></div>
+            <p>关键帧 ${number} · ${fmt(f.time)}</p>
+          </td>
+          <td>${escapeHtml(text).replace(/\n/g, "<br>") || "暂无备注"}</td>
+        </tr>`;
+    }).join("");
+
+    const html = `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>图文说明书</title>
+<style>
+body{margin:0;padding:32px;background:#f4f4f5;color:#18181b;font-family:"Microsoft YaHei UI",sans-serif}
+main{max-width:1100px;margin:0 auto}h1{margin:0 0 20px;font-size:24px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e4e4e7}
+th,td{border:1px solid #e4e4e7;padding:16px;vertical-align:top;text-align:left}
+th{background:#fafafa}td:first-child{width:58%}td:last-child{width:42%;line-height:1.8}
+.shot{aspect-ratio:16/9;border-radius:8px;background:linear-gradient(145deg,#1e293b,#0f172a 55%,#312e81)}
+.shot.scene-2{background:linear-gradient(135deg,#312e81,#0f172a 60%,#1e3a8a)}
+.shot.scene-3{background:linear-gradient(135deg,#4c1d95,#111827 60%,#7e22ce)}
+.shot.scene-4{background:linear-gradient(135deg,#064e3b,#0f172a 60%,#1e40af)}
+p{margin:8px 0 0;color:#71717a;font-size:13px}
+</style></head><body><main><h1>演示视频 · 图文说明书</h1>
+<table><thead><tr><th>关键帧截图</th><th>备注说明</th></tr></thead><tbody>${rows}</tbody></table>
+</main></body></html>`;
+
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "图文说明书.html";
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast("HTML 说明书已导出");
+  }
+
+  track.addEventListener("click", event => {
+    const rect = track.getBoundingClientRect();
+    current = Math.round((event.clientX - rect.left) / rect.width * TOTAL);
+    current = Math.max(0, Math.min(TOTAL, current));
+    renderPlayhead();
+  });
+
+  $("playBtn").addEventListener("click", togglePlay);
+  $("playOrb").addEventListener("click", togglePlay);
+  $("prevBtn").addEventListener("click", () => step(-1));
+  $("nextBtn").addEventListener("click", () => step(1));
+  $("addBtn").addEventListener("click", addFrame);
+  $("deleteBtn").addEventListener("click", deleteFrame);
+  $("exportBtn").addEventListener("click", exportHtml);
+
+  bindContentEvents();
+  selectFrame(selected);
+  renderPlayhead();
+
+  // 与播放模式完全一致的快捷键；焦点在备注输入框时不拦截
+  const SHORTCUTS = {
+    play_pause: "Space", keyframe_add: "K", keyframe_delete: "Shift+K",
+    keyframe_next: "Down", keyframe_prev: "Up",
+    seek_forward_1: "Right", seek_backward_1: "Left",
+    seek_forward_3: "Ctrl+Right", seek_backward_3: "Ctrl+Left",
+    frame_forward: "Shift+Right", frame_backward: "Shift+Left",
+    volume_up: "Shift+Up", volume_down: "Shift+Down", mute_toggle: "M",
+    fullscreen_toggle: "F", escape_fullscreen: "Escape",
+    speed_up: "]", speed_down: "[", speed_reset: "Backspace"
+  };
+
+  function seekBy(delta) {
+    current = Math.max(0, Math.min(TOTAL, current + delta));
+    renderPlayhead();
+  }
+
+  document.addEventListener("keydown", event => {
+    const tag = document.activeElement ? document.activeElement.tagName : "";
+    if (tag === "TEXTAREA" || tag === "INPUT") return;
+
+    const key = event.key;
+    if (key === " ") {
+      event.preventDefault();
+      togglePlay();
+      return;
+    }
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      event.preventDefault();
+      const dir = key === "ArrowRight" ? 1 : -1;
+      if (event.ctrlKey) seekBy(dir * 3);
+      else if (event.shiftKey) seekBy(dir * 0.2);
+      else seekBy(dir);
+      return;
+    }
+    if (key === "ArrowUp" || key === "ArrowDown") {
+      event.preventDefault();
+      if (event.shiftKey) showToast(key === "ArrowUp" ? "音量 +5" : "音量 -5");
+      else step(key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (key === "k" && !event.shiftKey) { event.preventDefault(); addFrame(); return; }
+    if (key === "K" && event.shiftKey) { event.preventDefault(); deleteFrame(); return; }
+    if (key === "m" || key === "M") { event.preventDefault(); showToast("静音切换"); return; }
+    if (key === "f" || key === "F") {
+      event.preventDefault();
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+      return;
+    }
+    if (key === "Escape") {
+      if (document.fullscreenElement) document.exitFullscreen();
+      return;
+    }
+    if (key === "]") { event.preventDefault(); showToast("播放倍速 +"); return; }
+    if (key === "[") { event.preventDefault(); showToast("播放倍速 -"); return; }
+    if (key === "Backspace") { event.preventDefault(); showToast("播放倍速 1.0x"); return; }
+  });
+</script>
+
+</body>
+</html>

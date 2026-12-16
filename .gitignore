@@ -42,3 +42,7 @@ server/releases/patch.bin
 .env
 .env.local
 build
+
+# AI 本地记忆
+.workbuddy/
+.codebuddy/

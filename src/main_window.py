@@ -14,11 +14,13 @@ from theme import theme
 from title_bar import TitleBar
 from mpv_widget import MpvWidget
 from controls_overlay import ControlsOverlay
+from graphic_mode_dialog import GraphicModeDialog
 from keyframe_manager import KeyframeManager
 from shortcut_config import ShortcutConfig
 from video_library import VideoLibrary
 from playlist_view import PlaylistView
 from shortcuts import setup_shortcuts
+from settings_menu import SettingsMenu
 from updater import UpdateConfig
 from utils import format_time
 
@@ -27,6 +29,7 @@ class MainWindow(QWidget):
 
     def __init__(self, data_dir):
         super().__init__()
+        self.data_dir = data_dir
         self.setObjectName("MainWindow")
         self.setWindowTitle("KK Player")
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
@@ -42,6 +45,9 @@ class MainWindow(QWidget):
 
         # 关键帧管理器
         self.keyframe_manager = KeyframeManager(data_dir)
+        cleanup_orphan_shots(
+            self.keyframe_manager, os.path.join(data_dir, GRAPHIC_SHOTS_DIR)
+        )
 
         # 视频库
         self.video_library = VideoLibrary(data_dir)
@@ -103,6 +109,8 @@ class MainWindow(QWidget):
         self.shortcut_config.shortcuts_changed.connect(self._rebuild_shortcuts)
         self.controls_overlay.update_tooltips(self.shortcut_config)
 
+        self._settings_menu = None
+
         # 控制栏自动隐藏
         self._hide_timer = QTimer()
         self._hide_timer.setSingleShot(True)
@@ -138,8 +146,22 @@ class MainWindow(QWidget):
         overlay.add_keyframe_button.clicked.connect(self._add_keyframe)
         overlay.prev_keyframe_button.clicked.connect(self._prev_keyframe)
         overlay.next_keyframe_button.clicked.connect(self._next_keyframe)
+        overlay.graphic_mode_button.clicked.connect(self._open_graphic_mode)
 
         overlay.volume_button.clicked.connect(self.toggle_mute)
+        overlay.settings_button.clicked.connect(self._open_settings_menu)
+
+    def _open_settings_menu(self):
+        if self._settings_menu is None:
+            self._settings_menu = SettingsMenu(
+                self, self.shortcut_config, self.data_dir,
+                on_shortcuts=self._open_shortcuts_settings,
+            )
+        self._settings_menu.popup_below(self.controls_overlay.settings_button)
+
+    def _open_shortcuts_settings(self):
+        self.show_library()
+        self.playlist_view.open_shortcuts()
 
     def _rebuild_shortcuts(self) -> None:
         for sc in self._shortcuts:
@@ -248,6 +270,30 @@ class MainWindow(QWidget):
             )
             if prev is not None:
                 self.mpv_widget.seek_absolute(prev)
+
+    def _open_graphic_mode(self):
+        if not self.current_file:
+            return
+        was_paused = self.mpv_widget.player.pause
+        was_visible = self.isVisible()
+        self.mpv_widget.set_pause(True)
+        self.hide()
+        dialog = GraphicModeDialog(
+            self.current_file,
+            self.keyframe_manager.get_keyframes(self.current_file),
+            self.keyframe_manager,
+            self.data_dir,
+            self.shortcut_config,
+            self,
+        )
+        try:
+            dialog.start_capture()
+            dialog.exec()
+        finally:
+            if was_visible:
+                self.show()
+            if not was_paused:
+                self.mpv_widget.set_pause(False)
 
     def _on_hide_timer(self):
         if not self.controls_overlay._paused:

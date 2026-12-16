@@ -655,6 +655,10 @@ class PlaylistView(QWidget):
         self._current_playlist_id = None
         self._refresh()
 
+    def open_shortcuts(self):
+        """切换到快捷键设置面板"""
+        self._sidebar.set_nav("shortcuts")
+
     def _on_search_changed(self, text: str):
         self._filter_text = text.strip().lower()
         self._refresh()
