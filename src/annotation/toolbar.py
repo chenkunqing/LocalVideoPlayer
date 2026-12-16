@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 TOOLS: list[tuple[str, str, str]] = [
+    ("move", "移动", "V"),
     ("rect", "矩形", "R"),
     ("ellipse", "椭圆", "E"),
     ("arrow", "箭头", "A"),
@@ -69,9 +70,12 @@ class AnnotationToolbar(QFrame):
     undoRequested = Signal()
     redoRequested = Signal()
     clearRequested = Signal()
+    zoomInRequested = Signal()
+    zoomOutRequested = Signal()
+    zoomFitRequested = Signal()
 
     def __init__(self, color: QColor, width: int = 4, font_size: int = 22,
-                 parent: QWidget | None = None) -> None:
+                 mosaic_block: int = 8, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("annotationToolbar")
         self.setStyleSheet(STYLE_SHEET)
@@ -141,11 +145,29 @@ class AnnotationToolbar(QFrame):
         self.font_spin = QSpinBox(self)
         self.font_spin.setRange(10, 96)
         self.font_spin.setValue(int(font_size))
-        self.font_spin.setToolTip("文字 / 序号大小（按截图像素计算）")
+        self.font_spin.setToolTip("文字 / 序号大小（按截图像素计算），工具下滚轮可快速调整")
         self.font_spin.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.font_spin.valueChanged.connect(lambda _v: self.styleChanged.emit())
         style_row.addWidget(self.font_spin)
+
+        style_row.addWidget(QLabel("马赛克", self))
+        self.mosaic_spin = QSpinBox(self)
+        self.mosaic_spin.setRange(2, 40)
+        self.mosaic_spin.setValue(int(mosaic_block))
+        self.mosaic_spin.setToolTip("马赛克颗粒大小，工具下滚轮可快速调整")
+        self.mosaic_spin.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.mosaic_spin.valueChanged.connect(lambda _v: self.styleChanged.emit())
+        style_row.addWidget(self.mosaic_spin)
         style_row.addStretch(1)
+
+        self._action(style_row, "缩小", "Ctrl+滚轮 / Ctrl+-", self.zoomOutRequested)
+        self._zoom_label = QLabel("100%", self)
+        self._zoom_label.setMinimumWidth(46)
+        self._zoom_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        style_row.addWidget(self._zoom_label)
+        self._action(style_row, "放大", "Ctrl+滚轮 / Ctrl++", self.zoomInRequested)
+        self._action(style_row, "适应", "Ctrl+0", self.zoomFitRequested)
+
         root.addLayout(style_row)
 
         self.set_undo_state(False, False)
@@ -189,6 +211,12 @@ class AnnotationToolbar(QFrame):
     def font_size(self) -> int:
         return int(self.font_spin.value())
 
+    def mosaic_block(self) -> int:
+        return int(self.mosaic_spin.value())
+
     def set_undo_state(self, can_undo: bool, can_redo: bool) -> None:
         self.undo_button.setEnabled(can_undo)
         self.redo_button.setEnabled(can_redo)
+
+    def set_zoom_percent(self, percent: int) -> None:
+        self._zoom_label.setText(f"{max(1, int(percent))}%")

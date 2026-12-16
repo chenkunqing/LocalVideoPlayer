@@ -37,7 +37,9 @@ class ScreenshotEditorDialog(QDialog):
         header.addWidget(self._status)
         root.addLayout(header)
 
-        self._toolbar = AnnotationToolbar(color="#ff3b30", width=4, font_size=22, parent=self)
+        self._toolbar = AnnotationToolbar(
+            color="#ff3b30", width=4, font_size=22, mosaic_block=8, parent=self
+        )
         root.addWidget(self._toolbar)
 
         self._canvas = AnnotationCanvas(self)
@@ -45,7 +47,9 @@ class ScreenshotEditorDialog(QDialog):
 
         footer = QHBoxLayout()
         self._hint = QLabel(
-            "快捷键：R 矩形  E 椭圆  A 箭头  P 画笔  H 高亮  T 文字  M 马赛克  N 序号  ·  Ctrl+Z 撤销"
+            "V 移动  R 矩形  E 椭圆  A 箭头  P 画笔  H 高亮  T 文字  M 马赛克  N 序号  ·  "
+            "文字/序号工具：滚轮实时调字号（悬停已有文字/序号或输入中直接缩放）  ·  "
+            "马赛克工具：滚轮调颗粒  ·  Ctrl+滚轮缩放画布，中键平移  ·  Ctrl+Z 撤销"
         )
         self._hint.setObjectName("editorHint")
         footer.addWidget(self._hint)
@@ -63,6 +67,14 @@ class ScreenshotEditorDialog(QDialog):
         self._toolbar.redoRequested.connect(self._canvas.model.redo)
         self._toolbar.clearRequested.connect(self._canvas.model.clear)
         self._canvas.toolShortcutRequested.connect(self._toolbar.select_tool)
+        self._canvas.fontSizeChanged.connect(self._on_canvas_font_size)
+        self._canvas.mosaicBlockStepRequested.connect(self._step_mosaic_block)
+        self._canvas.zoomChanged.connect(
+            lambda scale: self._toolbar.set_zoom_percent(round(scale * 100))
+        )
+        self._toolbar.zoomInRequested.connect(self._canvas.zoom_in)
+        self._toolbar.zoomOutRequested.connect(self._canvas.zoom_out)
+        self._toolbar.zoomFitRequested.connect(self._canvas.fit_to_window)
         self._canvas.cancelRequested.connect(self.reject)
         self._canvas.model.changed.connect(self._sync_undo_state)
         self._cancel_button.clicked.connect(self.reject)
@@ -84,6 +96,7 @@ class ScreenshotEditorDialog(QDialog):
     def _on_tool_changed(self, tool):
         self._canvas.set_tool(tool)
         labels = {
+            "move": "移动（点选文字/图形后拖动）",
             "rect": "矩形", "ellipse": "椭圆", "arrow": "箭头", "pen": "画笔",
             "highlight": "高亮", "text": "文字", "mosaic": "马赛克", "badge": "序号",
         }
@@ -93,6 +106,15 @@ class ScreenshotEditorDialog(QDialog):
         self._canvas.set_style(
             self._toolbar.color(), self._toolbar.line_width(), self._toolbar.font_size()
         )
+        self._canvas.set_mosaic_block(self._toolbar.mosaic_block())
+
+    def _on_canvas_font_size(self, size):
+        self._toolbar.font_spin.setValue(int(size))
+        self._status.setText(f"文字/序号字号：{self._toolbar.font_size()}")
+
+    def _step_mosaic_block(self, step):
+        self._toolbar.mosaic_spin.setValue(self._toolbar.mosaic_spin.value() + step * 2)
+        self._status.setText(f"马赛克大小：{self._toolbar.mosaic_spin.value()}")
 
     def _sync_undo_state(self):
         self._toolbar.set_undo_state(

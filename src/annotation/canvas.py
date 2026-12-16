@@ -6,7 +6,7 @@ overlay 标注实现，改为嵌入普通对话框的画布。
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, QTimer, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter, QPalette
 from PySide6.QtWidgets import QFrame, QTextEdit, QWidget
 
@@ -74,6 +74,9 @@ class AnnotationCanvas(QWidget):
 
     cancelRequested = Signal()
     toolShortcutRequested = Signal(str)
+    fontSizeChanged = Signal(int)
+    mosaicBlockStepRequested = Signal(int)
+    zoomChanged = Signal(float)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -85,15 +88,22 @@ class AnnotationCanvas(QWidget):
         self.model.changed.connect(self._on_model_changed)
 
         self.style = Style(QColor("#ff3b30"), 4.0, 22)
+        self._mosaic_block = MOSAIC_BLOCK
         self._tool = "rect"
         self._base = QImage()
         self._scale = 1.0
         self._origin = QPointF(0.0, 0.0)
+        self._fit_mode = True
 
         self._draft: Shape | None = None
         self._draft_anchor: QPointF | None = None
         self._text_edit: InlineTextEdit | None = None
         self._text_pos: QPointF | None = None
+        self._move_index: int | None = None
+        self._move_start = QPointF(0.0, 0.0)
+        self._move_delta = QPointF(0.0, 0.0)
+        self._panning = False
+        self._pan_start = QPoint()
 
     # ---------------- 图片与坐标 ----------------
 
@@ -103,8 +113,10 @@ class AnnotationCanvas(QWidget):
             return False
         self._close_text_edit(commit=False)
         self._draft = None
+        self._move_index = None
         self.model.reset()
         self._base = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+        self._fit_mode = True
         self._update_geometry()
         self.setFocus()
         self.update()
@@ -113,18 +125,86 @@ class AnnotationCanvas(QWidget):
     def image(self) -> QImage:
         return self._base
 
+    def _fit_scale(self) -> float:
+        if self._base.isNull():
+            return 1.0
+        width = max(self.width(), 1)
+        height = max(self.height(), 1)
+        return max(min(width / self._base.width(), height / self._base.height()), 0.01)
+
     def _update_geometry(self) -> None:
         if self._base.isNull():
             self._scale, self._origin = 1.0, QPointF(0.0, 0.0)
             return
+        if self._fit_mode:
+            self._scale = self._fit_scale()
+            x = (max(self.width(), 1) - self._base.width() * self._scale) / 2.0
+            y = (max(self.height(), 1) - self._base.height() * self._scale) / 2.0
+            self._origin = QPointF(x, y)
+        else:
+            self._clamp_origin()
+        self.zoomChanged.emit(self._scale)
+
+    def _clamp_origin(self) -> None:
+        if self._base.isNull():
+            return
         width = max(self.width(), 1)
         height = max(self.height(), 1)
-        self._scale = max(
-            min(width / self._base.width(), height / self._base.height()), 0.01
-        )
-        x = (width - self._base.width() * self._scale) / 2.0
-        y = (height - self._base.height() * self._scale) / 2.0
+        scaled_w = self._base.width() * self._scale
+        scaled_h = self._base.height() * self._scale
+        if scaled_w <= width:
+            x = (width - scaled_w) / 2.0
+        else:
+            x = max(width - scaled_w, min(0.0, self._origin.x()))
+        if scaled_h <= height:
+            y = (height - scaled_h) / 2.0
+        else:
+            y = max(height - scaled_h, min(0.0, self._origin.y()))
         self._origin = QPointF(x, y)
+
+    def fit_to_window(self) -> None:
+        if self._base.isNull():
+            return
+        self._close_text_edit(commit=True)
+        self._fit_mode = True
+        self._update_geometry()
+        self.update()
+
+    def zoom_in(self) -> None:
+        self._zoom_by(1.25)
+
+    def zoom_out(self) -> None:
+        self._zoom_by(1 / 1.25)
+
+    def _zoom_by(self, factor: float, anchor: QPointF | None = None) -> None:
+        if self._base.isNull():
+            return
+        self._close_text_edit(commit=True)
+        if anchor is None:
+            anchor = QPointF(self.width() / 2.0, self.height() / 2.0)
+        self.set_zoom(self._scale * factor, anchor)
+
+    def set_zoom(self, new_scale: float, anchor: QPointF | None = None) -> None:
+        if self._base.isNull():
+            return
+        new_scale = max(0.05, min(8.0, float(new_scale)))
+        if abs(new_scale - self._scale) < 1e-6:
+            return
+        if anchor is None:
+            anchor = QPointF(self.width() / 2.0, self.height() / 2.0)
+        phys = QPointF(
+            (anchor.x() - self._origin.x()) / self._scale,
+            (anchor.y() - self._origin.y()) / self._scale,
+        )
+        self._scale = new_scale
+        self._fit_mode = False
+        self._origin = QPointF(
+            anchor.x() - phys.x() * new_scale,
+            anchor.y() - phys.y() * new_scale,
+        )
+        self._clamp_origin()
+        self.zoomChanged.emit(self._scale)
+        self.update()
 
     def _image_rect(self) -> QRectF:
         if self._base.isNull():
@@ -152,15 +232,76 @@ class AnnotationCanvas(QWidget):
 
     def set_tool(self, tool: str) -> None:
         self._tool = tool
-        if tool == "text":
+        self._apply_cursor()
+
+    def _apply_cursor(self) -> None:
+        if self._tool == "text":
             self.setCursor(Qt.CursorShape.IBeamCursor)
+        elif self._tool == "move":
+            self.setCursor(Qt.CursorShape.ArrowCursor)
         else:
             self.setCursor(Qt.CursorShape.CrossCursor)
 
     def set_style(self, color: QColor, width: float, font_size: int) -> None:
+        size_changed = self.style.font_size != int(font_size)
         self.style.color = QColor(color)
         self.style.width = float(width)
         self.style.font_size = int(font_size)
+        if size_changed and self._text_edit is not None:
+            self._apply_text_edit_font(self._text_edit)
+            self.update()
+
+    def set_mosaic_block(self, block: int) -> None:
+        self._mosaic_block = float(max(2, int(block)))
+
+    def _apply_text_edit_font(self, edit: InlineTextEdit) -> None:
+        font = QFont()
+        font.setPixelSize(max(6, int(round(self.style.font_size * self._scale))))
+        edit.setFont(font)
+        self._adjust_text_edit_height(edit)
+
+    def _wheel_adjust_font(self, step: int, pos: QPointF | None = None) -> None:
+        if pos is not None and self._image_rect().contains(pos):
+            index = self.model.topmost_at(
+                self._to_image(pos), max(6.0, 6.0 / self._scale)
+            )
+            shapes = self.model.shapes
+            if index is not None and shapes[index].kind in ("text", "badge"):
+                current = int(shapes[index].style.font_size)
+                new_size = max(10, min(96, current + step * 2))
+                if new_size != current:
+                    self.model.change_font_size(index, new_size)
+                self.fontSizeChanged.emit(new_size)
+                return
+        new_size = max(10, min(96, self.style.font_size + step * 2))
+        if new_size != self.style.font_size:
+            self.style.font_size = new_size
+            if self._text_edit is not None:
+                self._apply_text_edit_font(self._text_edit)
+            self.update()
+        self.fontSizeChanged.emit(new_size)
+
+    def wheelEvent(self, event) -> None:
+        if not self._base.isNull() and self._text_edit is None:
+            delta = event.angleDelta().y()
+            if delta:
+                step = 1 if delta > 0 else -1
+                if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+                    self._zoom_by(1.12 ** step, event.position())
+                    event.accept()
+                    return
+                if self._tool in ("text", "badge"):
+                    self._wheel_adjust_font(step, event.position())
+                    event.accept()
+                    return
+                if self._tool == "mosaic":
+                    self.mosaicBlockStepRequested.emit(step)
+                    event.accept()
+                    return
+                self._zoom_by(1.12 ** step, event.position())
+                event.accept()
+                return
+        super().wheelEvent(event)
 
     def _on_model_changed(self) -> None:
         self.update()
@@ -171,7 +312,15 @@ class AnnotationCanvas(QWidget):
     # ---------------- 鼠标 ----------------
 
     def mousePressEvent(self, event) -> None:
-        if event.button() != Qt.MouseButton.LeftButton or self._base.isNull():
+        if self._base.isNull():
+            return
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self._panning = True
+            self._pan_start = event.position().toPoint()
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            event.accept()
+            return
+        if event.button() != Qt.MouseButton.LeftButton:
             return
         widget_pos = event.position()
         if not self._image_rect().contains(widget_pos):
@@ -179,16 +328,73 @@ class AnnotationCanvas(QWidget):
         self._close_text_edit(commit=True)
         self.setFocus()
         phys = self._to_image(widget_pos)
+        if self._tool == "move":
+            index = self.model.topmost_at(phys, max(6.0, 6.0 / self._scale))
+            if index is not None:
+                self._move_index = index
+                self._move_start = phys
+                self._move_delta = QPointF(0.0, 0.0)
+                self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            return
         self._begin_shape(phys)
 
     def mouseMoveEvent(self, event) -> None:
+        if self._panning:
+            pos = event.position().toPoint()
+            delta = pos - self._pan_start
+            self._pan_start = pos
+            self._origin = QPointF(
+                self._origin.x() + delta.x(), self._origin.y() + delta.y()
+            )
+            self._fit_mode = False
+            self._clamp_origin()
+            self.update()
+            event.accept()
+            return
+        if self._move_index is not None:
+            delta = self._to_image(event.position()) - self._move_start
+            shapes = self.model.shapes
+            if 0 <= self._move_index < len(shapes):
+                bounds = shapes[self._move_index].bounds().translated(delta)
+                iw, ih = float(self._base.width()), float(self._base.height())
+                dx = dy = 0.0
+                if bounds.width() <= iw:
+                    if bounds.left() < 0:
+                        dx = -bounds.left()
+                    elif bounds.right() > iw:
+                        dx = iw - bounds.right()
+                elif bounds.width() > iw:
+                    pass
+                if bounds.height() <= ih:
+                    if bounds.top() < 0:
+                        dy = -bounds.top()
+                    elif bounds.bottom() > ih:
+                        dy = ih - bounds.bottom()
+                self._move_delta = delta + QPointF(dx, dy)
+            self.update()
+            return
         if self._draft is None:
             return
         self._update_draft(self._to_image(event.position()))
         self.update()
 
     def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.MiddleButton and self._panning:
+            self._panning = False
+            self._apply_cursor()
+            event.accept()
+            return
         if event.button() != Qt.MouseButton.LeftButton:
+            return
+        if self._move_index is not None:
+            index = self._move_index
+            delta = self._move_delta
+            self._move_index = None
+            self._move_delta = QPointF(0.0, 0.0)
+            self._apply_cursor()
+            if not delta.isNull():
+                self.model.move(index, delta)
+            self.update()
             return
         if self._draft is not None:
             self._commit_draft()
@@ -219,7 +425,7 @@ class AnnotationCanvas(QWidget):
         elif tool == "highlight":
             self._draft = HighlightShape([phys], style)
         elif tool == "mosaic":
-            self._draft = MosaicPenShape([phys], style, block=MOSAIC_BLOCK)
+            self._draft = MosaicPenShape([phys], style, block=self._mosaic_block)
         else:
             self._draft = RectShape(QRectF(phys, phys), style)
             self._draft_anchor = phys
@@ -282,9 +488,7 @@ class AnnotationCanvas(QWidget):
             "QTextEdit { background: rgba(0, 0, 0, 90); border: 1px dashed "
             f"{self.style.color.name()}; padding: 2px; color: {self.style.color.name()}; }}"
         )
-        font = QFont()
-        font.setPixelSize(max(6, int(round(self.style.font_size * self._scale))))
-        edit.setFont(font)
+        self._apply_text_edit_font(edit)
         edit.setFixedWidth(int(available_width))
         edit.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -336,6 +540,16 @@ class AnnotationCanvas(QWidget):
     def eventFilter(self, obj, event) -> bool:
         edit = self._text_edit
         if obj is edit and edit is not None:
+            if event.type() == QEvent.Type.Wheel:
+                delta = event.angleDelta().y()
+                if delta:
+                    step = 1 if delta > 0 else -1
+                    if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+                        self._zoom_by(1.12 ** step, self.mapFromGlobal(event.globalPosition().toPoint()))
+                    else:
+                        self._wheel_adjust_font(step)
+                    return True
+                return False
             if event.type() == QEvent.Type.KeyPress:
                 if event.key() == Qt.Key.Key_Escape:
                     self._close_text_edit(commit=False)
@@ -378,8 +592,18 @@ class AnnotationCanvas(QWidget):
         if ctrl and key == Qt.Key.Key_Y:
             self.model.redo()
             return
+        if ctrl and key in (Qt.Key.Key_Equal, Qt.Key.Key_Plus):
+            self.zoom_in()
+            return
+        if ctrl and key == Qt.Key.Key_Minus:
+            self.zoom_out()
+            return
+        if ctrl and key == Qt.Key.Key_0:
+            self.fit_to_window()
+            return
 
         shortcuts = {
+            Qt.Key.Key_V: "move",
             Qt.Key.Key_R: "rect",
             Qt.Key.Key_E: "ellipse",
             Qt.Key.Key_A: "arrow",
@@ -416,11 +640,14 @@ class AnnotationCanvas(QWidget):
             painter.drawImage(target, self._base)
 
             painter.save()
-            painter.setClipRect(target)
+            painter.setClipRect(self.rect())
             painter.translate(self._origin)
             painter.scale(self._scale, self._scale)
-            for shape in self.model.shapes:
-                shape.paint(painter, self._base, 1.0)
+            for index, shape in enumerate(self.model.shapes):
+                if index == self._move_index and not self._move_delta.isNull():
+                    shape.translated(self._move_delta).paint(painter, self._base, 1.0)
+                else:
+                    shape.paint(painter, self._base, 1.0)
             if self._draft is not None:
                 self._draft.paint(painter, self._base, 1.0)
             painter.restore()

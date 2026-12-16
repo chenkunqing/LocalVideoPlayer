@@ -61,6 +61,37 @@ class ClearShapes(QUndoCommand):
         self.model._shapes.extend(self.removed)
 
 
+class ChangeFontSize(QUndoCommand):
+    """调整单个文字/序号图元的字号；连续滚轮合并为一步撤销。"""
+
+    def __init__(self, model: "AnnotationModel", index: int, new_size: int) -> None:
+        super().__init__("调整字号")
+        self.model = model
+        self.index = index
+        self.new_size = int(new_size)
+        self.old_size: int | None = None
+
+    def id(self) -> int:
+        return 1001
+
+    def mergeWith(self, other: QUndoCommand) -> bool:
+        if not isinstance(other, ChangeFontSize) or other.index != self.index:
+            return False
+        self.new_size = other.new_size
+        return True
+
+    def redo(self) -> None:
+        shapes = self.model._shapes
+        if 0 <= self.index < len(shapes):
+            self.old_size = int(shapes[self.index].style.font_size)
+            shapes[self.index].style.font_size = self.new_size
+
+    def undo(self) -> None:
+        shapes = self.model._shapes
+        if 0 <= self.index < len(shapes) and self.old_size is not None:
+            shapes[self.index].style.font_size = self.old_size
+
+
 class AnnotationModel(QObject):
     changed = Signal()
 
@@ -93,6 +124,10 @@ class AnnotationModel(QObject):
     def clear(self) -> None:
         if self._shapes:
             self.stack.push(ClearShapes(self))
+
+    def change_font_size(self, index: int, new_size: int) -> None:
+        if 0 <= index < len(self._shapes):
+            self.stack.push(ChangeFontSize(self, index, new_size))
 
     def reset(self) -> None:
         """清空图元与整套撤销历史（换图时用）"""
