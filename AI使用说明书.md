@@ -58,9 +58,9 @@ KK Player 是 Windows 本地视频播放器。核心能力是视频播放、关�
 
 ## 4. 当前产品版本
 
-- `src/VERSION`：`1.0.6`
-- 状态：本地待发版
-- 服务端发布清单：`1.0.3`，未同步
+- `src/VERSION`：`1.0.7`
+- 状态：已发布
+- 服务端发布清单：`1.0.7`
 - 发版命令：`bash server/publish.sh`
 - 发版前不要宣称用户端已收到新版本
 
@@ -243,7 +243,7 @@ bash server/publish.sh
 4. 不要用 Mock 假装测试通过。
 5. 不要修改 `build.spec` 的 Qt 裁剪清单，除非明确处理打包问题。
 6. 不要在 `src/main.py` 中把 `import mpv` 放到 DLL 路径设置之前。
-7. 不要把 `1.0.6` 说成已发布版本。
+7. 发版以 `src/VERSION` 和服务端 `latest.json` 为准。
 8. 不要照搬 `CLAUDE.md` 第九节 React/Vite/Express 架构，那是模板残留。
 
 ---
